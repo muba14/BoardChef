@@ -1,0 +1,524 @@
+{
+const $ = id => document.getElementById(id), G = self.GAMES, root = document.documentElement;
+const NAMES = {chess: 'Satranç', checkers: 'Dama', quoridor: 'Quoridor', reversi: 'Reversi', gomoku: 'Gomoku', tavla: 'Tavla', hex: 'Hex'}, HASH = {satranc: 'chess', dama: 'checkers', tavla: 'tavla', quoridor: 'quoridor', reversi: 'reversi', gomoku: 'gomoku', hex: 'hex'};
+const LINE = {chess: 'Şahı mat et', checkers: 'Türk daması ve klasik dama', tavla: 'Zar at, pullarını topla', quoridor: 'Yolunu aç, duvar ör', reversi: 'Araya al, rengini çevir', gomoku: 'Beş taşı yan yana diz', hex: 'İki kenarını birleştir'};
+const STONE = {reversi: 1, gomoku: 1, hex: 1}; // siyah başlar, tahta çevrilmez, taş konur
+const setup = () => ({variant: cfg.variant, n: +cfg.hexn, swap: cfg.swap === '1'});
+const first = g => STONE[g] ? -1 : 1;
+const LEVEL = ['Acemi', 'Kolay', 'Orta', 'Zor', 'Usta'];
+const LNOTE = ['Sık hata yapar, kuralları öğrenmek için.', 'Basit tuzakları görür, arada açık verir.', 'Birkaç hamle ileriyi hesaplar.', 'Hata affetmez.', 'Hamle başına üç saniyeye kadar düşünür, tam güç.'];
+const TNOTE = ['Pullarını sık sık açıkta bırakır.', 'Bazen iyi hamleyi kaçırır.', 'Çoğu turda sağlam oynar.', 'Her turda bulduğu en iyi hamleyi oynar.', 'Senin atabileceğin bütün zarları da hesaba katar.'];
+const TIMES = [['0', 'Süresiz'], ['1+0', '1 dk'], ['3+2', '3 dk + 2 sn'], ['5+0', '5 dk'], ['10+0', '10 dk'], ['15+10', '15 dk + 10 sn'], ['30+0', '30 dk'], ['x', 'Özel']];
+const BOARDS = [['Petrol', '#dcebe7', '#2c7a7b'], ['Ceviz', '#ecd3ab', '#8f5b37'], ['Grafit', '#d9dadc', '#686c73'], ['Lacivert', '#d5def5', '#3c5ba9'], ['Mürdüm', '#ead9ef', '#76489a'], ['Kiremit', '#f6d9cd', '#b9503a']];
+const PIECES = [['Beyaz ve siyah', '#ffffff', '#1d2023'], ['Fildişi ve bordo', '#fff3d6', '#7d1d2e'], ['Beyaz ve kırmızı', '#ffffff', '#d3302f'], ['Sarı ve lacivert', '#ffd23f', '#17255a'], ['Pembe ve mor', '#ffc4dd', '#45206e'], ['Nane ve kömür', '#b9f2d8', '#22302d']];
+const WALLS = [['Krem', '#fff1cf'], ['Turuncu', '#ff8a3d'], ['Pembe', '#ff8fc0'], ['Camgöbeği', '#7fe3ea'], ['Beyaz', '#ffffff'], ['Siyah', '#111315']];
+const RULES = {
+  chess: ['Rakip şahı mat eden kazanır.', 'Rok, geçerken alma ve piyon terfisi vardır.', 'Pat, üç kez tekrar, 50 hamle kuralı ve yetersiz taş beraberedir.', 'Hamle yazımında Ş şah, V vezir, K kale, F fil, A attır.'],
+  turkish: ['16 taşla oynanır. Taşlar düz ileri ve yana birer kare gider, çapraz gitmez.', 'Taş almak zorunludur. Birden çok seçenek varsa en çok taşı alan hamle oynanır.', 'Son sıraya varan taş dama olur ve düz çizgide istediği kadar gider.', 'Dama, art arda taş alırken geriye (180°) dönemez.', 'Taşı biten ya da hamlesi kalmayan kaybeder.'],
+  classic: ['12 taşla, koyu karelerde ve çapraz oynanır.', 'Taş almak zorunludur, birden çok seçenek varsa istediğini seçersin.', 'Taşlar yalnız ileri, dama hem ileri hem geri birer kare gider.', 'Son sıraya varan taş dama olur ve hamle orada biter.', 'Taşı biten ya da hamlesi kalmayan kaybeder.'],
+  reversi: ['Taşını, rakip taşları kendi iki taşın arasında bırakacak şekilde koyarsın. Arada kalanların hepsi senin rengine döner.', 'En az bir taş çeviremeyen hamle yapılamaz. Hiç hamlen yoksa sıra kendiliğinden rakibe geçer.', 'Köşedeki taş bir daha dönmez, o yüzden köşeler çok değerlidir.', 'Kimsenin hamlesi kalmayınca taşı çok olan kazanır.'],
+  gomoku: ['Yatay, dikey ya da çapraz beş taşı ilk dizen kazanır. Beşten uzun dizi de sayılır.', 'Taşlar çizgilerin kesiştiği yere konur ve bir daha oynatılmaz.', 'İki ucu açık üçlüyü hemen kapat, yoksa iki ucu açık dörtlüye döner ve durdurulamaz.', 'Dokunmatikte taşı koymak için aynı yere iki kez dokun.'],
+  hex: ['Siyah üst kenarla alt kenarı, beyaz sol kenarla sağ kenarı birleştirmeye çalışır. Kenarların rengi hangisinin senin olduğunu gösterir.', 'Sırayla boş bir altıgene taş konur. Taşlar oynatılmaz ve alınmaz.', 'Hex hiçbir zaman berabere bitmez, iki taraftan biri mutlaka birleştirir.', 'Devralma açıksa ikinci oyuncu ilk hamlesinde rakibin taşını kendi rengine çevirip karşılık gelen yere alabilir. Bu yüzden çok güçlü bir ilk hamle yapmak işine gelmez.', 'İki taşın arasında iki ortak boş hücre varsa bunlar bağlı sayılır: rakip birine koyarsa öbürüne koyarsın.', 'Dokunmatikte taşı koymak için aynı yere iki kez dokun.'],
+  tavla: ['Pullarını 24. haneden 1. haneye doğru taşır, hepsi son altı haneye girince toplamaya başlarsın.', 'Çift atınca dört kez oynarsın. Oynanabilen bütün zarları kullanmak zorunludur, yalnız biri oynanabiliyorsa büyüğü oynanır.', 'Rakibin tek kalan pulunu kırabilirsin. Kırık pul girmeden başka pul oynanmaz.', 'Rakip hiç pul toplayamadan bitirirsen mars olur ve iki sayı yazar.', 'Pula dokun, sonra gideceği yere dokun. Pullarını toplamak için sağdaki bölmeye dokun.'],
+  quoridor: ['Piyonunu karşı kenara ilk ulaştıran kazanır.', 'Her sırada ya piyonunu bir kare oynatır ya da iki kare uzunluğunda bir duvar koyarsın. Herkesin 10 duvarı var.', 'Duvarlar kesişemez ve hiç kimsenin yolunu tamamen kapatamaz.', 'Piyonlar karşı karşıya gelirse üstünden atlanır. Arkası kapalıysa çapraz geçilir.', 'Fareyle kare aralarına gelip tıklayarak duvar koyabilirsin. Dokunmatikte duvar türünü seç, yerine dokun, aynı yere bir daha dokununca konur.']};
+
+// ---------- kalıcı ayarlar
+const mem = {get(k, d) { try { return JSON.parse(localStorage.getItem('kare.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('kare.' + k, JSON.stringify(v)); } catch {} }};
+const cfg = {vs: 'ai', level: 2, time: '10+0', min: 20, inc: 5, side: 'w', variant: 'turkish', l: BOARDS[0][1], d: BOARDS[0][2], w: '#ffffff', b: '#1d2023', wall: '#fff1cf', theme: 'auto', to: 1, hexn: '11', swap: '1', auto: false, dots: true, coords: true, sound: true, ...mem.get('cfg', {})};
+const save = () => mem.set('cfg', cfg);
+const col = () => ({l: cfg.l, d: cfg.d, w: cfg.w, b: cfg.b, wall: cfg.wall});
+
+const meOf = () => cfg.side === 'b' ? -first(game) : first(game);
+let game = 'chess', X = null; // X: açık oyun
+const open = {}; // her oyunun kendi masası
+let view = 0, sel = null, step = [], wm = 0, prev = null, hint = null, cursor = null, thinking = false, drag = null, flipped = false;
+
+// ---------- yapay zekâ
+let wk = null, job = 0, wait = null, noWorker = false;
+function stopAI() { job++; thinking = false; if (wait) { wk?.terminate(); wk = null; wait = null; } }
+function ask(g, state, opts, cb) {
+  const id = ++job; wait = cb;
+  const main = () => setTimeout(() => { if (id !== job) return; const r = AI.think(g, state, opts); wait = null; cb(r); }, 60);
+  if (noWorker) return main();
+  try {
+    if (!wk) wk = new Worker('js/worker.js');
+    wk.onmessage = ({data}) => { if (data.id === job && wait) { wait = null; cb(data.res); } };
+    wk.onerror = () => { noWorker = true; wk = null; if (id === job && wait) main(); };
+    wk.postMessage({id, game: g, state, opts});
+  } catch { noWorker = true; main(); }
+}
+
+// ---------- ses
+let ac;
+function tick(f = 320, d = .07) {
+  if (!cfg.sound) return;
+  try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + d); g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch {}
+}
+
+// ---------- oyun akışı
+const cur = () => X.st[X.st.length - 1], E = () => G[X ? X.g : game];
+const live = () => X && !X.end, human = u => X.vs !== 'ai' || u === X.me;
+const reps = () => { const k = E().key(cur()); return X.st.filter(s => E().key(s) === k).length; };
+
+function start() {
+  const t = cfg.time === 'x' ? [cfg.min, cfg.inc] : cfg.time === '0' ? [0, 0] : cfg.time.split('+').map(Number);
+  const me = cfg.side === 'r' ? (Math.random() < .5 ? 1 : -1) : meOf();
+  X = open[game] = {g: game, vs: cfg.vs, level: cfg.level, variant: cfg.variant, me: cfg.vs === 'ai' ? me : first(game), t: t[0] * 60000, inc: t[1] * 1000,
+    clk: [t[0] * 60000, t[0] * 60000], opt: setup(), st: [G[game].init(setup())], mv: [], tm: [], end: null, first: first(game), to: game === 'tavla' ? +cfg.to : 1, pts: [0, 0], dice: null, part: []};
+  flipped = X.me < 0; view = 0; clear(); keep(); render(); next();
+  if (innerWidth <= 780) scrollTo({top: 0});
+}
+function clear() { sel = null; step = []; prev = null; hint = null; cursor = null; $('over').hidden = true; }
+function keep() { if (X) mem.set('game.' + X.g, {...X, st: undefined}); }
+function revive(g) {
+  const o = mem.get('game.' + g); if (!o) return;
+  try { o.st = [G[g].init({variant: o.variant, first: o.first, ...o.opt})]; o.part ||= []; for (const m of o.mv) o.st.push(G[g].play(o.st[o.st.length - 1], m)); if (Array.isArray(o.clk)) open[g] = o; } catch {}
+}
+function next() {
+  if (!live()) return;
+  if (X.g === 'tavla') return tavlaTurn();
+  const s = cur(); if (human(s.turn)) {
+    thinking = false;
+    if (X.g === 'reversi' && legal()[0] === -1) { thinking = true; const id = job; setTimeout(() => { if (id === job && live() && cur() === s) commit(-1); }, 1500); }
+    status(); return;
+  }
+  thinking = true; status();
+  const t0 = Date.now(), i = s.turn > 0 ? 0 : 1, ms = X.t ? Math.max(40, X.clk[i] / 25 + X.inc * .6) : undefined, my = X;
+  ask(X.g, s, {level: X.level, history: X.st.slice(0, -1).map(E().key), ply: X.mv.length, ms}, r => {
+    const id = job;
+    setTimeout(() => { if (X !== my || !live() || id !== job || cur() !== s) return; thinking = false; commit(r.move); }, Math.max(0, (X.t && X.clk[i] < 20000 ? 120 : 480) - (Date.now() - t0)));
+  });
+}
+// ---------- tavla turu: zar at, adımları oyna, sırayı geç
+const later = (f, ms) => { const id = job, my = X; setTimeout(() => { if (id === job && X === my && live()) f(); }, ms); };
+function tavlaTurn() {
+  const s = cur(), hum = human(s.turn);
+  if (!X.dice) {
+    thinking = !hum || cfg.auto; board(); status();
+    if (thinking) later(rollDice, hum ? 500 : 650);
+    return;
+  }
+  if (!TV.steps(now(), left()).length) { thinking = true; status(); later(() => commit({d: X.dice, m: X.part}), X.part.length ? 380 : 1500); return; }
+  thinking = !hum; if (hum && TV.mine(now())[25]) sel = 25; board(); status();
+  if (!hum) { const t0 = Date.now(); X.part = []; ask('tavla', s, {level: X.level, dice: X.dice}, r => later(() => aiSteps(r.move.m), Math.max(0, 750 - (Date.now() - t0)))); }
+}
+function rollDice() { X.dice = TV.roll(); keep(); tick(700, .05); setTimeout(() => tick(560, .05), 70); board(); next(); }
+function aiSteps(l) { if (!l.length) return next(); doStep(l[0]); if (l.length > 1) later(() => aiSteps(l.slice(1)), 430); else next(); }
+function doStep([f, d]) {
+  const a = now(), u = a.turn; X.part.push([f, d]); sel = null; hint = null; const b = now(); tick(b.hit ? 210 : 330, b.hit ? .11 : .07); keep(); render();
+  const t = TV.to(f, d), el = [...bd.querySelectorAll(`.pc[data-i="${u}:${t}"]`)].pop();
+  if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const bot = flipped ? -1 : 1, n = TV.mine(b)[t], A = Draw.spot(u, f, TV.mine(a)[f] - 1, TV.mine(a)[f], bot), B = Draw.spot(u, t, n - 1, n, bot), k = t ? .66 : 1;
+  (t ? el.parentNode : el).parentNode.append(t ? el.parentNode : el);
+  el.animate([{transform: `translate(${(A[0] - B[0]) / k}px,${(A[1] - B[1]) / k}px)`}, {transform: 'none'}], {duration: 260, easing: 'ease-out'});
+}
+function chains(f) { // seçili pulla gidilebilecek haneler ve oraya götüren adımlar
+  const o = new Map(); const go = (s, l, f, p) => { for (const [g, d] of TV.steps(s, l)) if (g === f) { const t = TV.to(f, d), q = [...p, [f, d]]; if (!o.has(t)) o.set(t, q); if (t) go(TV.step(s, f, d), TV.drop(l, d), t, q); } };
+  go(now(), left(), f, []); return o;
+}
+function tapTavla(i) {
+  if (sel != null) { const c = chains(sel).get(i); if (c) { thinking = true; const run = l => { doStep(l[0]); if (l.length > 1) later(() => run(l.slice(1)), 280); else { thinking = false; next(); } }; run(c); return; } }
+  sel = sel !== i && TV.steps(now(), left()).some(([f]) => f === i) ? i : null; board();
+}
+
+function commit(m, dragged) {
+  const s = cur(), i = s.turn > 0 ? 0 : 1, cap = E().noisy(m) || m > 99 && X.g === 'quoridor' || X.g === 'reversi';
+  X.tm.push([...X.clk]); if (X.t) X.clk[i] += X.inc;
+  X.mv.push(m); X.st.push(E().play(s, m)); X.dice = null; X.part = []; view = X.mv.length;
+  sel = null; step = []; prev = null; hint = null; wm = 0; stopAI();
+  const r = E().result(cur(), reps()); if (r) finish(r);
+  if (X.g !== 'tavla' && m !== -1) tick(cap ? 210 : 330, cap ? .11 : .07);
+  keep(); render(); if (!dragged) slide(s, m); next();
+}
+function finish(r) {
+  X.end = r; stopAI();
+  if (X.g === 'tavla') { X.pts[r.win > 0 ? 0 : 1] += r.pts ||= 1; r.more = Math.max(...X.pts) < X.to; }
+  if (X.vs === 'ai' && !r.more) { const k = X.g + X.level, z = mem.get('score', {}); (z[k] ||= [0, 0, 0])[r.win === X.me ? 0 : r.win ? 2 : 1]++; mem.set('score', z); }
+  keep(); $('over').hidden = false; $('over').dataset.k = 'end';
+  setTimeout(() => tick(r.win && (X?.vs !== 'ai' || r.win === X.me) ? 520 : 170, .3), 160);
+}
+function undo() {
+  if (X.g === 'tavla' && X.part.length && !X.end && human(cur().turn)) { stopAI(); thinking = false; X.part.pop(); sel = null; keep(); render(); next(); return; }
+  if (!X.mv.length) return; stopAI();
+  if (X.end && X.g === 'tavla') X.pts[X.end.win > 0 ? 0 : 1] -= X.end.pts;
+  if (X.end && X.vs === 'ai' && !X.end.more) { const z = mem.get('score', {}), a = z[X.g + X.level], j = X.end.win === X.me ? 0 : X.end.win ? 2 : 1; if (a?.[j]) { a[j]--; mem.set('score', z); } }
+  const skip = () => X.g === 'reversi' && E().moves(cur())[0] === -1;
+  do { const m = X.mv.pop(); X.st.pop(); X.clk = X.tm.pop(); X.dice = m.d || null; X.part = []; } while (X.mv.length && (X.vs === 'ai' && cur().turn !== X.me || skip()));
+  X.end = null; view = X.mv.length; clear(); keep(); render(); next();
+}
+
+// Oynanan taşı eski yerinden yenisine kaydır
+function slide(s, m) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (X.g === 'tavla' || m < 0) return;
+  if (STONE[X.g]) {
+    const pop = (i, k, delay = 0) => { const el = bd.querySelector(`.pc[data-i="${i}"]`); if (el) { el.style.transformOrigin = '50px 50px'; el.animate(k, {duration: 200, delay, easing: 'ease-out', fill: 'backwards'}); } };
+    pop(m, [{transform: 'scale(.6)', opacity: .3}, {transform: 'none', opacity: 1}]);
+    if (X.g === 'reversi') for (const i of E().flips(s, m)) pop(i, [{transform: 'scaleX(0)'}, {transform: 'none'}], 40 * Math.max(Math.abs((i >> 3) - (m >> 3)), Math.abs((i & 7) - (m & 7))));
+    return;
+  }
+  const q = X.g === 'quoridor'; if (q && m > 99) return;
+  const f = q ? s.p[s.turn > 0 ? 0 : 1] : E().from(m), pts = [f, ...E().path(m)], g = Draw.geo;
+  const go = (pts) => {
+    const el = $('board').querySelector(`.pc[data-i="${pts[pts.length - 1]}"]`), z = g.xy(X.g, pts[pts.length - 1], flipped), k = q ? .72 : 1; if (!el) return;
+    el.parentNode.parentNode.append(el.parentNode);
+    el.animate(pts.map(p => { const a = g.xy(X.g, p, flipped); return {transform: `translate(${(a[0] - z[0]) / k}px,${(a[1] - z[1]) / k}px)`}; }), {duration: 170 * (pts.length - 1) + 20, easing: pts.length > 2 ? 'linear' : 'ease-out'});
+  };
+  go(pts);
+  if (X.g === 'chess' && m >> 15 & 2) { const t = pts[1]; go(t > f ? [t + 1, t - 1] : [t - 2, t + 1]); }
+}
+
+// ---------- süre
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = now - last; last = now;
+  if (!live() || !X.t) return;
+  const i = cur().turn > 0 ? 0 : 1; X.clk[i] -= dt;
+  if (X.clk[i] <= 0) { X.clk[i] = 0; finish({win: -cur().turn, why: 'Süre bitti'}); render(); }
+  else clocks();
+}, 100);
+setInterval(() => { if (live() && X.t) keep(); }, 4000);
+const fmt = ms => { if (ms < 10000) return (ms / 1000).toFixed(1).replace('.', ','); const s = Math.ceil(ms / 1000), h = s / 3600 | 0; return (h ? h + ':' + String((s / 60 | 0) % 60).padStart(2, 0) : (s / 60 | 0)) + ':' + String(s % 60).padStart(2, 0); };
+function clocks() { document.querySelectorAll('.clock').forEach(c => { const i = +c.dataset.i; c.textContent = fmt(X.clk[i]); c.classList.toggle('on', live() && (cur().turn > 0 ? 0 : 1) === i); c.classList.toggle('low', live() && X.clk[i] < 20000 && X.clk[i] < X.t); }); }
+
+// ---------- çizim
+const sample = {};
+function demo() { // ayar ekranındaki örnek tahta
+  const k = game + cfg.variant + cfg.hexn; if (sample[k]) return sample[k];
+  let s = G[game].init(setup());
+  if (game === 'hex') for (const [r, c] of [[1, 2], [3, 3], [4, 2], [2, 4], [2, 3], [4, 1], [5, 1], [3, 4], [3, 2], [5, 4]]) s = G.hex.play(s, r * s.N + c);
+  if (game === 'quoridor') for (const m of [67, 13, 58, 22, 49, 31, 130, 223, 141, 236, 119]) s = G.quoridor.play(s, m);
+  if (game === 'reversi') for (let i = 0; i < 22; i++) { const l = G.reversi.moves(s); s = G.reversi.play(s, l[i * 5 % l.length]); }
+  if (game === 'gomoku') for (const m of [112, 97, 98, 126, 84, 70, 113, 111, 83, 127, 128, 142, 68, 53, 99]) s = G.gomoku.play(s, m);
+  return sample[k] = s;
+}
+// tavla: yarım kalan turun konumu ve kalan zarlar
+const TV = G.tavla, now = () => X.g === 'tavla' ? TV.apply(cur(), X.part) : cur();
+const left = () => X.dice ? X.part.reduce((l, [, d]) => TV.drop(l, d), TV.expand(X.dice)) : [];
+const fb = () => flipped && !STONE[game];
+const legal = () => { const s = cur(); return s._m ||= E().moves(s); };
+const canAct = () => live() && view === X.mv.length && human(cur().turn) && !thinking && (X.g !== 'tavla' || !!X.dice);
+function targets() {
+  if (!canAct()) return [];
+  if (X.g === 'tavla') return sel == null ? [] : [...chains(sel).keys()];
+  if (X.g === 'reversi') return legal();
+  if (X.g === 'gomoku' || X.g === 'hex') return [];
+  if (X.g === 'quoridor') return wm ? [] : legal().filter(m => m < 100);
+  if (sel == null) return [];
+  const c = cand(); return [...new Set(c.flatMap(m => [E().path(m)[step.length], E().to(m)]))];
+}
+const cand = () => legal().filter(m => E().from(m) === sel && step.every((q, i) => E().path(m)[i] === q));
+
+function board() {
+  const s = X ? X.st[view] : demo(), o = {game, s, flip: X ? fb() : cfg.vs === 'ai' && meOf() < 0 && !STONE[game], col: col(), coords: cfg.coords, cursor};
+  o.bot = o.flip ? -1 : 1;
+  $('roll').hidden = !(live() && game === 'tavla' && view === X.mv.length && !X.dice && human(cur().turn) && !cfg.auto);
+  if (X && game === 'tavla') {
+    if (view === X.mv.length) {
+      o.s = now(); o.hint = hint; o.sel = sel; if (cfg.dots) o.dots = targets();
+      if (X.dice) { const l = left(); o.dice = TV.expand(X.dice).map(v => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); return [v, i < 0]; }); }
+    }
+  } else if (X) {
+    const m = X.mv[view - 1];
+    if (STONE[game]) { if (m >= 0) o.last = [m]; else if (m === -2) o.last = [s.b.findIndex(p => p)]; if (view === X.mv.length) { o.line = X.end?.line; o.ghost = prev?.i; } }
+    else if (m != null) { const p = X.st[view - 1]; o.last = game === 'quoridor' ? m > 99 ? [m] : [p.p[p.turn > 0 ? 0 : 1], m] : [E().from(m), ...E().path(m)]; }
+    if (view === X.mv.length) {
+      o.sel = step.length ? step[step.length - 1] : sel; o.hint = hint; if (game === 'quoridor') o.preview = prev;
+      if (cfg.dots) o.dots = targets();
+    }
+    if (game === 'chess' && E().inCheck(s)) o.check = s.turn > 0 ? s.kw : s.kb;
+  }
+  $('board').setAttribute('viewBox', Draw.geo.view(game).join(' '));
+  $('board').innerHTML = Draw.board(o);
+}
+function player(el, u) {
+  const c = u > 0 ? cfg.w : cfg.b, nm = u > 0 ? 'Beyaz' : 'Siyah', ai = X ? X.vs === 'ai' && u !== X.me : cfg.vs === 'ai' && u !== meOf(), vs = X ? X.vs : cfg.vs;
+  let mid = '';
+  const s = X && X.st[view];
+  if (X && game === 'quoridor') mid = `<span class="bars" role="img" aria-label="${s.w[u > 0 ? 0 : 1]} duvar kaldı">${Array.from({length: 10}, (_, i) => `<i class="${i < s.w[u > 0 ? 0 : 1] ? '' : 'x'}"></i>`).join('')}</span>`;
+  else if (X && game === 'reversi') mid = `<small>${G.reversi.count(s)[u > 0 ? 0 : 1]} taş</small>`;
+  else if (game === 'hex') mid = `<small>${u > 0 ? 'Soldan sağa' : 'Yukarıdan aşağı'}</small>`;
+  else if (game === 'tavla' && X) { const t = view === X.mv.length ? now() : s; mid = `<small>${TV.pips(t, u)} adım${X.to > 1 ? `, ${X.pts[u > 0 ? 0 : 1]} sayı` : ''}</small>`; }
+  else if (X && !STONE[game]) {
+    const cnt = b => { const a = {}; for (const p of b) if (p * -u > 0) a[Math.abs(p)] = (a[Math.abs(p)] || 0) + 1; return a; };
+    const a = cnt(X.st[0].b), z = cnt(s.b); let l = '';
+    if (game === 'chess') for (const k of [5, 4, 3, 2, 1]) l += Draw.icon(game, -u * k, col()).repeat(Math.max(0, (a[k] || 0) - (z[k] || 0)));
+    else { const n = (a[1] || 0) - (z[1] || 0) - (z[2] || 0); l = n ? Draw.icon(game, -u, col()) + `<small style="margin-left:12px">${n} taş aldı</small>` : ''; }
+    mid = `<span class="got">${l}</span>`;
+  }
+  el.innerHTML = `<span class="chip" style="background:${c}"></span><b>${vs === 'ai' ? ai ? 'Yapay zekâ' : 'Sen' : nm}</b>${ai ? `<small>${LEVEL[X ? X.level : cfg.level]}</small>` : ''}${mid}${X?.t ? `<span class="clock" data-i="${u > 0 ? 0 : 1}"></span>` : ''}`;
+}
+function status() {
+  if (!X) return; const u = cur().turn, nm = u > 0 ? 'Beyaz' : 'Siyah';
+  let t;
+  if (X.end) t = title(X.end);
+  else if (view < X.mv.length) t = `${view}. hamledeki konum`;
+  else if (X.g === 'reversi' && human(u) && legal()[0] === -1) t = 'Hamle yok, sıra geçiyor';
+  else if (X.g === 'tavla' && X.dice && !X.part.length && !TV.steps(cur(), left()).length) t = `${X.dice.join('-')}, oynayacak hamle yok`;
+  else if (X.g === 'tavla' && human(u) && !X.dice) t = X.vs === 'ai' ? 'Zarını at' : `Zar sırası ${u > 0 ? 'beyazda' : 'siyahta'}`;
+  else if (thinking && !human(u)) t = X.g === 'tavla' ? 'Yapay zekâ oynuyor…' : 'Yapay zekâ düşünüyor…';
+  else if (prev && prev.ok === false) t = 'Buraya duvar konamaz';
+  else if (prev && prev.touch) t = 'Koymak için bir daha dokun';
+  else {
+    t = X.vs === 'ai' ? 'Sıra sende' : `Sıra ${u > 0 ? 'beyazda' : 'siyahta'}`;
+    if (X.g === 'chess' && E().inCheck(cur())) t += ', şah çekildi';
+    if (X.g === 'tavla' && TV.mine(now())[25]) t += ', önce kırık pulunu sok';
+    if (X.g === 'checkers' && legal()[0]?.x.length) t += ', taş alman gerekiyor';
+  }
+  $('status').textContent = t;
+  $('swap').hidden = !(X.g === 'hex' && canAct() && legal().includes(-2));
+  $('undo').disabled = !X.part?.length && (!X.mv.length || X.vs === 'ai' && X.me !== X.st[0].turn && X.mv.length < 2); $('hint').disabled = !canAct(); $('resign').disabled = !!X.end;
+  document.querySelector('[data-n=first]').disabled = document.querySelector('[data-n=prev]').disabled = !view;
+  document.querySelector('[data-n=last]').disabled = document.querySelector('[data-n=next]').disabled = view === X.mv.length;
+  if (X.g === 'quoridor') document.querySelectorAll('#wallmode button').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.w === wm); b.disabled = !canAct() || +b.dataset.w > 0 && !cur().w[u > 0 ? 0 : 1]; });
+}
+const title = r => r.more ? X.vs === 'ai' ? r.win === X.me ? 'Eli kazandın' : 'Eli kaybettin' : r.win > 0 ? 'Eli beyaz aldı' : 'Eli siyah aldı' : !r.win ? 'Berabere' : X.vs === 'ai' ? r.win === X.me ? 'Kazandın' : 'Kaybettin' : r.win > 0 ? 'Beyaz kazandı' : 'Siyah kazandı';
+
+function render() {
+  if (document.body.classList.contains('home')) return home();
+  const vb = Draw.geo.view(game); document.body.classList.toggle('wide', vb[2] > vb[3]); root.style.setProperty('--ar', vb[2] / vb[3]); $('flip').hidden = !!STONE[game];
+  document.body.classList.toggle('setup', !X);
+  root.style.setProperty('--l', cfg.l); root.style.setProperty('--d', cfg.d); root.style.setProperty('--wall', Math.abs(Draw.lum(cfg.wall) - .9) < .12 && !dark() ? cfg.d : cfg.wall);
+  document.querySelectorAll('#tabs a').forEach(a => a.dataset.g === game ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const f = X ? flipped : (cfg.vs === 'ai' ? meOf() : first(game)) < 0;
+  board(); player($('pTop'), f ? 1 : -1); player($('pBot'), f ? -1 : 1);
+  $('setup').hidden = !!X; $('play').hidden = !X;
+  if (X) {
+    clocks(); status(); $('wallmode').hidden = game !== 'quoridor';
+    let h = ''; X.mv.forEach((m, i) => { if (i % 2 === 0) h += `<li>${i / 2 + 1}.</li>`; h += `<li style="padding:2px 0"><button type="button" data-v="${i + 1}" ${view === i + 1 ? 'aria-current="true"' : ''}>${X.nm?.[i] ?? E().name(X.st[i], m)}</button></li>`; });
+    $('log').innerHTML = h || '<li class="none">Hamleler burada listelenir.</li>';
+    const c = $('log').querySelector('[aria-current]'); if (c) $('log').scrollTop = c.offsetTop - $('log').offsetTop - 90;
+    if ($('over').dataset.k === 'end' && !$('over').hidden && X.end) {
+      $('over').innerHTML = `<div role="dialog" aria-label="Oyun bitti"><h2>${title(X.end)}</h2><p>${X.end.why}${X.to > 1 ? `<br>Beyaz ${X.pts[0]}, siyah ${X.pts[1]} (${X.to} olan kazanır)` : ''}</p><div class="row"><button type="button" class="go" data-o="again" style="width:auto;padding:0 22px;min-height:46px">${X.end.more ? 'Sonraki el' : 'Tekrar oyna'}</button><button type="button" data-o="close">Tahtaya bak</button></div></div>`;
+    }
+  } else $('over').hidden = true;
+  const z = mem.get('score', {})[game + (X ? X.level : cfg.level)];
+  $('score').textContent = z && (X ? X.vs : cfg.vs) === 'ai' ? `${LEVEL[X ? X.level : cfg.level]} seviyesine karşı: ${z[0]} galibiyet, ${z[1]} beraberlik, ${z[2]} mağlubiyet` : '';
+  const v = X ? X.variant : cfg.variant;
+  $('rulesBody').innerHTML = '<ul>' + RULES[game === 'checkers' ? v : game].map(r => `<li>${r}</li>`).join('') + '</ul>';
+}
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+
+// ---------- formlar
+const radios = (n, list, cls) => `<div class="${cls}">` + list.map(([v, t]) => `<label><input type="radio" name="${n}" id="${n}-${v}" value="${v}" ${String(cfg[n]) === String(v) ? 'checked' : ''}>${t}</label>`).join('') + '</div>';
+function form() {
+  $('setup').innerHTML = `<h1>${NAMES[game]}</h1>
+  ${game === 'checkers' ? `<fieldset><legend>Dama türü</legend>${radios('variant', [['turkish', 'Türk daması'], ['classic', 'Klasik, çapraz']], 'seg')}</fieldset>` : ''}
+  ${game === 'tavla' ? `<fieldset><legend>Kaç sayıda biter</legend>${radios('to', [[1, '1'], [3, '3'], [5, '5'], [7, '7']], 'seg')}<p class="note">Mars iki sayı yazar.</p></fieldset>` : ''}
+  ${game === 'hex' ? `<fieldset><legend>Tahta boyutu</legend>${radios('hexn', [[7, '7 x 7'], [9, '9 x 9'], [11, '11 x 11']], 'seg')}</fieldset><fieldset><legend>İlk taşı devralma</legend>${radios('swap', [[1, 'Açık'], [0, 'Kapalı']], 'seg')}<p class="note">İlk başlayanın avantajını dengeler.</p></fieldset>` : ''}
+  <fieldset><legend>Rakip</legend>${radios('vs', [['ai', 'Yapay zekâ'], ['two', 'İki kişi']], 'seg')}</fieldset>
+  ${cfg.vs === 'ai' ? `<fieldset><legend>Zorluk</legend>${radios('level', LEVEL.map((l, i) => [i, l]), 'seg')}<p class="note">${(game === 'tavla' ? TNOTE : LNOTE)[cfg.level]}</p></fieldset>
+  <fieldset><legend>Tarafın</legend>${radios('side', [['w', STONE[game] ? 'Siyah, ilk başlar' : 'Beyaz, ilk başlar'], ['b', STONE[game] ? 'Beyaz' : 'Siyah'], ['r', 'Rastgele']], 'seg')}</fieldset>` : ''}
+  <fieldset><legend>Süre (kişi başı)</legend>${radios('time', TIMES, 'chips')}
+  ${cfg.time === 'x' ? `<div class="custom"><label>Dakika<input id="min" type="number" inputmode="numeric" min="1" max="180" value="${cfg.min}"></label><label>Hamle başına ek saniye<input id="inc" type="number" inputmode="numeric" min="0" max="60" value="${cfg.inc}"></label></div>` : ''}</fieldset>
+  <div class="gobar"><button class="go" id="start">Oyunu başlat</button></div>`;
+}
+function looks() {
+  const sw = (n, list, on) => `<div class="sw">` + list.map((x, i) => `<label title="${x[0]}"><input type="radio" name="${n}" id="${n}-${i}" value="${i}" aria-label="${x[0]}" ${on(x) ? 'checked' : ''}><i style="background:${x[1]}"></i><i style="background:${x[2] || x[1]}"></i></label>`).join('') + '</div>';
+  const pick = (k, t) => `<label><input type="color" id="c-${k}" data-c="${k}" value="${cfg[k]}">${t}</label>`;
+  $('lookBody').innerHTML = `
+  <fieldset><legend>Tahta rengi</legend>${sw('bset', BOARDS, x => x[1] === cfg.l && x[2] === cfg.d)}<div class="pick">${pick('l', 'Açık kare')}${pick('d', 'Koyu kare')}</div></fieldset>
+  <fieldset><legend>Taş rengi</legend>${sw('pset', PIECES, x => x[1] === cfg.w && x[2] === cfg.b)}<div class="pick">${pick('w', 'Beyaz taraf')}${pick('b', 'Siyah taraf')}</div></fieldset>
+  ${game === 'quoridor' ? `<fieldset><legend>Duvar rengi</legend>${sw('wset', WALLS, x => x[1] === cfg.wall)}<div class="pick">${pick('wall', 'Kendi rengin')}</div></fieldset>` : ''}
+  <fieldset><legend>Sayfa</legend>${radios('theme', [['auto', 'Cihaza uy'], ['light', 'Açık'], ['dark', 'Koyu']], 'seg')}</fieldset>
+  ${[...(game === 'tavla' ? [['auto', 'Zarı kendiliğinden at']] : []), ['dots', 'Gidilebilecek kareleri göster'], ['coords', 'Koordinatları göster'], ['sound', 'Hamle sesi']].map(([k, t]) => `<label class="tog">${t}<input type="checkbox" id="t-${k}" data-t="${k}" ${cfg[k] ? 'checked' : ''}></label>`).join('')}`;
+}
+const sysTheme = root.dataset.theme;
+function theme() { if (cfg.theme === 'auto') { if (sysTheme) root.dataset.theme = sysTheme; else delete root.dataset.theme; } else root.dataset.theme = cfg.theme; }
+
+$('setup').addEventListener('change', e => {
+  const {name: n, value: v, id} = e.target;
+  if (id === 'min' || id === 'inc') { const lo = id === 'min' ? 1 : 0, hi = id === 'min' ? 180 : 60; cfg[id] = Math.min(hi, Math.max(lo, Math.round(+v) || lo)); e.target.value = cfg[id]; save(); return; }
+  cfg[n] = n === 'level' ? +v : v; save(); form(); $(id)?.focus({preventScroll: true}); render();
+});
+$('setup').addEventListener('submit', e => { e.preventDefault(); start(); });
+$('lookBody').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.c) cfg[t.dataset.c] = t.value;
+  else if (t.dataset.t) { cfg[t.dataset.t] = t.checked; if (t.dataset.t === 'auto' && live() && !X.dice && human(cur().turn)) { stopAI(); next(); } }
+  else if (t.name === 'bset') [, cfg.l, cfg.d] = BOARDS[t.value];
+  else if (t.name === 'pset') [, cfg.w, cfg.b] = PIECES[t.value];
+  else if (t.name === 'wset') [, cfg.wall] = WALLS[t.value];
+  else if (t.name === 'theme') { cfg.theme = t.value; theme(); }
+  save(); if (/set$/.test(t.name)) { const id = t.id; looks(); $(id).focus({preventScroll: true}); }
+  render();
+});
+
+// ---------- tahtaya dokunma
+const pt = e => { const r = $('board').getBoundingClientRect(), [x, y, w, h] = Draw.geo.view(game); return [(e.clientX - r.left) / r.width * w + x, (e.clientY - r.top) / r.height * h + y]; };
+function square([x, y]) {
+  if (game === 'tavla') { const j = Draw.hitTavla([x, y]); return j < 0 || j % 25 === 0 || cur().turn === (flipped ? -1 : 1) ? j : 25 - j; }
+  if (x < 0 || y < 0 || x >= 800 || y >= 800) return -1;
+  if (game === 'hex') return Draw.hitHex(cur().N, [x, y]);
+  const n = Draw.geo.n(game), z = game === 'quoridor' ? Draw.S : 800 / n; let c = Math.min(n - 1, x / z | 0), r = Math.min(n - 1, y / z | 0);
+  if (fb()) { r = n - 1 - r; c = n - 1 - c; } return r * n + c;
+}
+function wallAt([x, y], mode) { // fare aralıkta mı, hangi duvar
+  const {S, C} = Draw, gx = x % S > C, gy = y % S > C;
+  let v = mode ? mode === 2 : gx && !gy ? true : gy && !gx ? false : null; if (v === null) return null;
+  const mid = C + 9.5, cl = n => Math.max(0, Math.min(7, n));
+  let c = cl(Math.round((x - mid) / S)), r = cl(Math.round((y - mid) / S)); 
+  if (!mode) { if (v) c = cl(x / S | 0); else r = cl(y / S | 0); }
+  const slot = (r, c) => { if (flipped) { r = 7 - r; c = 7 - c; } const k = r * 8 + c; return {v: +v, k, ok: legal().includes((v ? 200 : 100) + k)}; };
+  const w = slot(r, c); if (w.ok || mode) return w;
+  // En yakın yer doluysa imlecin altından geçen öbür yeri dene
+  const o = v ? slot(cl(r + (y > r * S + mid ? 1 : -1)), c) : slot(r, cl(c + (x > c * S + mid ? 1 : -1)));
+  return o.ok ? o : w;
+}
+const same = (a, b) => a && b && a.v === b.v && a.k === b.k;
+function putWall(w, touch) {
+  if (touch && !same(prev, w)) { prev = {...w, touch: true}; board(); status(); return; }
+  if (w.ok) commit((w.v ? 200 : 100) + w.k); else { prev = w; board(); status(); tick(120, .09); }
+}
+function tap(i, dragged, touch) {
+  if (i < 0) return false;
+  if (X.g === 'tavla') { tapTavla(i); return true; }
+  if (STONE[X.g]) {
+    if (!legal().includes(i)) { prev = null; board(); return false; }
+    if (touch && X.g !== 'reversi' && prev?.i !== i) { prev = {i, touch: true}; board(); status(); return false; }
+    commit(i); return true;
+  }
+  if (X.g === 'quoridor') { if (legal().includes(i)) { commit(i); return true; } return false; }
+  const s = cur();
+  if (sel != null) {
+    const c = cand(), k = step.length, st = c.filter(m => E().path(m)[k] === i), fin = c.filter(m => E().to(m) === i);
+    if (X.g === 'chess' && fin.length > 1) { promote(fin); return true; }
+    if (st.length === 1) { commit(st[0], dragged); return true; }
+    if (st.length > 1) { step.push(i); board(); return true; }
+    if (fin.length) { commit(fin[0], dragged); return true; }
+  }
+  if (s.b[i] * s.turn > 0 && !(sel === i && !step.length)) { sel = i; step = []; }
+  else { sel = null; step = []; }
+  board(); return false;
+}
+function promote(ms) {
+  $('over').hidden = false; $('over').dataset.k = 'promo';
+  $('over').innerHTML = `<div role="dialog" aria-label="Terfi"><p style="margin-top:0">Piyon neye dönüşsün?</p><div class="row">${ms.sort((a, b) => G.chess.promo(b) - G.chess.promo(a)).map(m => `<button type="button" class="promo" data-m="${m}" aria-label="${['', '', 'At', 'Fil', 'Kale', 'Vezir'][G.chess.promo(m)]}">${Draw.icon('chess', G.chess.promo(m) * cur().turn, col())}</button>`).join('')}</div></div>`;
+  $('over').querySelector('button').focus();
+}
+const bd = $('board');
+bd.addEventListener('pointerdown', e => {
+  if (e.button || !X) return; cursor = null;
+  if (view < X.mv.length) { go(X.mv.length); return; }
+  if (!canAct()) return; const p = pt(e), i = square(p);
+  if (X.g === 'quoridor') {
+    const w = cur().w[cur().turn > 0 ? 0 : 1] ? wallAt(p, wm) : null;
+    if (w && (wm || e.pointerType === 'mouse')) return putWall(w, e.pointerType !== 'mouse');
+    prev = null; if (!wm) tap(i); return;
+  }
+  if (STONE[X.g]) return void tap(i, false, e.pointerType !== 'mouse');
+  const s = cur(), tv = X.g === 'tavla';
+  if (tv ? !(sel != null && sel !== i && chains(sel).has(i)) && TV.steps(now(), left()).some(([f]) => f === i) : s.b[i] * s.turn > 0 && !step.length) {
+    const was = sel === i; sel = i; board();
+    drag = {i, p, was, k: tv ? .66 : 1, el: [...bd.querySelectorAll(`.pc[data-i="${tv ? s.turn + ':' + i : i}"]`)].pop(), on: false}; bd.setPointerCapture(e.pointerId);
+    drag.el.parentNode.parentNode.append(drag.el.parentNode);
+  } else tap(i);
+});
+bd.addEventListener('pointermove', e => {
+  if (!X) return; const p = pt(e);
+  if (drag) { const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (drag.on || Math.hypot(dx, dy) > 12) { drag.on = true; drag.el.style.transform = `translate(${dx / drag.k}px,${dy / drag.k}px)`; } return; }
+  if ((X.g === 'gomoku' || X.g === 'hex') && e.pointerType === 'mouse') { const i = canAct() ? square(p) : -1, q = i >= 0 && !cur().b[i] ? i : null; if (q !== (prev?.i ?? null)) { prev = q == null ? null : {i: q}; board(); } }
+  if (X.g !== 'quoridor' || e.pointerType !== 'mouse') return;
+  const w = canAct() && cur().w[cur().turn > 0 ? 0 : 1] ? wallAt(p, wm) : null;
+  if (!same(w, prev)) { prev = w; board(); }
+  bd.style.cursor = w || canAct() && legal().includes(square(p)) ? 'pointer' : '';
+});
+bd.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag, i = square(pt(e)); drag = null;
+  if (!canAct()) { board(); return; }
+  if (d.on) { if (i !== d.i && i >= 0 && targets().includes(i)) tap(i, true); else board(); }
+  else if (d.was) { sel = null; board(); }
+});
+bd.addEventListener('pointercancel', () => { drag = null; board(); });
+bd.addEventListener('pointerleave', () => { if (prev && !prev.touch) { prev = null; board(); } });
+bd.addEventListener('blur', () => { if (cursor != null) { cursor = null; if (wm) prev = null; board(); } });
+bd.addEventListener('keydown', e => {
+  if (X && game === 'tavla' && !$('roll').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('roll').click(); return; }
+  if (!X || !canAct()) return; const n = game === 'hex' ? cur().N : Draw.geo.n(game), d = {ArrowUp: -n, ArrowDown: n, ArrowLeft: -1, ArrowRight: 1}[e.key];
+  if (d) {
+    e.preventDefault(); e.stopPropagation();
+    if (game === 'tavla') { // alttaki oyuncunun gözünden gez
+      const me = cur().turn === (flipped ? -1 : 1), J = i => me || i % 25 === 0 ? i : 25 - i; let j = J(cursor ?? sel ?? 6);
+      if (cursor != null) j = Math.abs(d) > 1 ? (j % 25 ? 25 - j : j) : j === 25 ? 24 : j === 0 ? 1 : Math.max(0, Math.min(24, j + (j > 12 ? d : -d)));
+      cursor = J(j); board(); return;
+    }
+    if (cursor == null) cursor = sel ?? (game === 'quoridor' ? cur().p[cur().turn > 0 ? 0 : 1] : n === 15 || game === 'hex' ? n * n >> 1 : fb() ? 11 : 52);
+    else { const k = fb() ? -d : d, t = cursor + k; if (t >= 0 && t < n * n && (Math.abs(k) > 1 || (t / n | 0) === (cursor / n | 0))) cursor = t; }
+    if (game === 'quoridor' && wm) { const k = Math.min(7, cursor / 9 | 0) * 8 + Math.min(7, cursor % 9); prev = {v: wm - 1, k, ok: legal().includes(wm * 100 + k)}; status(); }
+    board();
+  } else if ((e.key === 'Enter' || e.key === ' ') && cursor != null) {
+    e.preventDefault(); if (game === 'quoridor' && wm) { if (prev) putWall(prev); } else tap(cursor);
+  } else if (e.key === 'Escape') { sel = null; step = []; prev = null; board(); }
+});
+
+// ---------- düğmeler
+function go(v) { view = Math.max(0, Math.min(X.mv.length, v)); sel = null; step = []; prev = null; hint = null; if ($('over').dataset.k === 'promo') $('over').hidden = true; render(); }
+document.querySelector('.nav').addEventListener('click', e => { const n = e.target.dataset.n; if (n) go({first: 0, prev: view - 1, next: view + 1, last: 1e9}[n]); });
+$('log').addEventListener('click', e => { if (e.target.dataset.v) go(+e.target.dataset.v); });
+addEventListener('keydown', e => { if (X && !/INPUT|SUMMARY/.test(document.activeElement.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) go(view + (e.key === 'ArrowLeft' ? -1 : 1)); });
+$('wallmode').addEventListener('click', e => { if (e.target.dataset.w) { wm = +e.target.dataset.w; prev = null; board(); status(); } });
+$('undo').onclick = undo;
+$('swap').onclick = () => commit(-2);
+$('roll').onclick = () => { rollDice(); bd.focus({preventScroll: true}); };
+$('flip').onclick = () => { flipped = !flipped; render(); };
+$('resign').onclick = e => {
+  const b = e.currentTarget; if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Terk et'; view = X.mv.length; finish({win: X.vs === 'ai' ? -X.me : -cur().turn, why: 'Oyun terk edildi'}); render(); }
+  else { b.dataset.sure = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Terk et'; }, 2500); }
+};
+$('hint').onclick = () => {
+  if (X.part?.length) { X.part = []; sel = null; board(); } // tavla önerisi turun başından verilir
+  sel = null; step = []; board();
+  const s = cur(); $('hint').disabled = true; $('status').textContent = 'İpucu aranıyor…';
+  ask(X.g, s, {level: X.g === 'tavla' ? 4 : 3, dice: X.dice, history: X.st.slice(0, -1).map(E().key)}, r => { if (!X || cur() !== s) return; hint = X.g === 'tavla' ? r.move.m.flatMap(([f, d]) => [f, TV.to(f, d)]) : X.g === 'quoridor' || STONE[X.g] ? [r.move] : [E().from(r.move), E().to(r.move)]; board(); status(); $('status').textContent = 'Öneri: ' + E().name(s, r.move); });
+};
+$('fresh').onclick = () => { stopAI(); mem.set('game.' + game, null); open[game] = X = null; clear(); form(); render(); };
+$('over').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.m) { $('over').hidden = true; commit(+b.dataset.m); }
+  else if (b?.dataset.o === 'again') { const o = X; $('over').hidden = true; again(o); }
+  else if (b?.dataset.o === 'close' || e.target === $('over')) { $('over').hidden = true; board(); }
+});
+function again(o) { // aynı ayarlarla
+  const more = o.end?.more, f = more ? o.end.win : first(game); // tavlada sonraki ele eli alan başlar
+  X = open[game] = {...o, first: f, clk: [o.t, o.t], st: [G[game].init({variant: o.variant, ...o.opt, first: f})], mv: [], tm: [], end: null, dice: null, part: [], pts: more ? o.pts : [0, 0]}; view = 0; clear(); keep(); render(); next();
+}
+
+// ---------- tam ekran
+let lookWas = false;
+function setFull(on) {
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (document.body.classList.contains('full') === on) return;
+  document.body.classList.toggle('full', on); $('unfull').hidden = !on;
+  if (on) { lookWas = $('look').open; $('look').open = false; } else $('look').open = lookWas;
+  $(on ? 'unfull' : 'full').focus({preventScroll: true}); scrollTo({top: 0});
+}
+$('full').onclick = () => {
+  setFull(true);
+  // Tarayıcı gerçek tam ekrana izin vermezse düzen yine pencereyi doldurur
+  try { root.requestFullscreen?.()?.catch(() => {}); } catch {}
+};
+$('unfull').onclick = () => { setFull(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !document.fullscreenElement && sel == null && !prev) setFull(false); }, true);
+
+// ---------- oyun seçimi
+function home() {
+  root.style.setProperty('--l', cfg.l); root.style.setProperty('--d', cfg.d);
+  const was = game; $('cards').innerHTML = Object.entries(HASH).map(([h, g]) => {
+    game = g; const o = open[g], on = o && !o.end && o.mv.length, s = on ? o.st[o.st.length - 1] : demo(), v = Draw.geo.view(g);
+    return `<a href="#${h}"><svg viewBox="${v.join(' ')}" aria-hidden="true">${Draw.board({game: g, s, bot: 1, col: col()})}</svg><b>${NAMES[g]}</b><span>${on ? 'Devam eden oyunun var' : LINE[g]}</span></a>`;
+  }).join(''); game = was;
+  document.querySelectorAll('#tabs a').forEach(a => a.removeAttribute('aria-current'));
+}
+function route() {
+  stopAI(); keep(); const h = HASH[location.hash.slice(1)]; document.body.classList.toggle('home', !h); $('home').hidden = !!h; document.querySelector('main').hidden = !h;
+  if (!h) { X = null; clear(); setFull(false); home(); scrollTo(0, 0); return; }
+  game = h; X = open[game] || null; wm = 0; clear();
+  if (X) { view = X.mv.length; flipped = X.me < 0; }
+  form(); looks(); render(); next();
+}
+addEventListener('hashchange', route);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => render());
+for (const g in G) revive(g);
+theme(); $('look').open = innerWidth > 780; route();
+}

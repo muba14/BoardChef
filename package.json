@@ -1,0 +1,11 @@
+{
+  "name": "boardchef",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Satranç, dama, tavla, Quoridor, Reversi, Gomoku ve Hex: yapay zekâya karşı ya da iki kişi",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/engine.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}
