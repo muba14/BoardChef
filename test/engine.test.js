@@ -89,3 +89,10 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
   const N = process.argv[2] === 'mac' ? 400 : 6; for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4]]) { let p = 0, ms = 0, n = 0; const K = b === 4 ? N / 4 : N;
     for (let g = 0; g < K; g++) { let s = T.init(), r; const hi = g % 2 ? 1 : -1; while (!(r = T.result(s))) { const t = Date.now(); s = T.play(s, T.choose(s, T.roll(), s.turn === hi ? b : a).move); ms = Math.max(ms, Date.now() - t); } p += r.win === hi ? r.pts : -r.pts; }
     console.log('tavla seviye', b + 1, '-', a + 1, ':', (p / K).toFixed(2), 'en uzun', ms + 'ms'); } }
+{ // dersler ve şampiyona maçları: her hamle kurallara uymalı, sonuç tutmalı
+  for (const f of ['learn-core', 'learn-data', 'matches']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')); let n = 0;
+  for (const g in LEARN) for (const k in LEARN[g]) for (const it of LEARN[g][k]) { const b = LearnCore.build(g, it); for (const p in it.n || {}) assert(+p <= b.mv.length, it.t); n++; }
+  for (const g in LEARN) assert(MATCHES[g]?.length && PLAYERS[g]?.length, g);
+  for (const g in MATCHES) for (const it of MATCHES[g]) { const b = LearnCore.build(g, it), r = GAMES[g].result(b.st[b.st.length - 1], 1); if (r) assert.equal(r.win, it.r, it.t); for (const p in it.n) assert(+p <= b.mv.length, it.t); n++; }
+  console.log('dersler ve maçlar ✓', n);
+}

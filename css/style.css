@@ -156,3 +156,50 @@ body.full #unfull{margin:0 0 14px}
   body.full main{padding:4px 8px 20px}
   body.full:not(.setup) .table{width:min(100%,calc(100dvh - 118px))}
 }
+
+/* Sonuç penceresi */
+.end{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.62);overflow-y:auto}
+.end>div{background:var(--panel);border-radius:20px;padding:0 26px 26px;width:min(100%,430px);text-align:center;overflow:hidden;animation:pop .28s ease-out;outline:none}
+@keyframes pop{from{transform:scale(.88);opacity:0}}
+.end .pic{margin:0 -26px 20px;padding:20px;background:var(--d);display:flex;justify-content:center}
+.end.won .pic{background:var(--mark)}.end.lost .pic{background:#33383b}
+.end .pic svg{width:112px;height:112px}
+.end h2{margin:0;font-size:clamp(36px,9vw,50px);line-height:1.05;text-wrap:balance}
+.end p{margin:8px 0 0;color:var(--soft);font-size:17px}.end p.mini{font-size:14px;margin-top:4px}
+.end dl{display:flex;justify-content:center;gap:28px;margin:18px 0 0;flex-wrap:wrap}
+.end dt{font-size:14px;color:var(--soft)}.end dd{margin:0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.end .row{display:grid;gap:8px;margin-top:22px}.end .line{margin:0;min-height:50px}
+#after{display:grid;gap:8px;margin-bottom:14px}#after .line{margin:0}
+
+/* Daha iyi oyna */
+.tip{display:flex;align-items:center;gap:13px;margin-top:16px;padding:13px 15px;border-radius:12px;background:var(--d);color:#fff;text-decoration:none;font-size:14px;line-height:1.35}
+.tip b{display:block;font-size:17px}.tip svg{width:30px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.tip:hover b{text-decoration:underline;text-underline-offset:3px}
+.learn #full{display:none}
+#learn{max-width:1240px;margin:auto;padding:8px 20px 48px}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}.lhead h1{margin:0}
+.back{width:auto;margin:0;padding:0 18px;min-height:44px;border-radius:8px;display:grid;place-items:center;color:inherit;text-decoration:none;white-space:nowrap}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:32px;align-items:start}
+.lboard{position:sticky;top:12px;width:min(100%,calc((100dvh - 350px)*var(--lar,1)));min-width:min(100%,360px);justify-self:center}
+#lb{display:block;width:100%;border-radius:10px}#lb text{font:600 17px "Schibsted Grotesk",sans-serif}
+.who{display:flex;align-items:center;gap:9px;min-height:38px}.who:empty{min-height:0}.who .chip{width:17px;height:17px;border-radius:50%;border:2px solid var(--ink)}.who b{font-weight:600}.who small{font-size:14px;color:var(--soft)}
+.ctl{display:grid;grid-template-columns:1fr 1fr 2fr 1fr 1fr;gap:6px;margin-top:8px}.ctl button{background:var(--fill);padding:0}.ctl .go{min-height:44px;font-size:16px;background:var(--ink)}
+#lr{width:100%;height:30px;margin:6px 0 0;accent-color:var(--d);cursor:pointer}
+#ln{margin:4px 0 0;min-height:50px}#ln:empty{display:none}
+.lpanel{background:var(--panel);border-radius:14px;padding:20px}
+#lv{margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.tabs button{background:var(--fill);font-weight:600;font-size:15px;padding:0 6px}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.lpanel h2{font-size:19px;margin:18px 0 8px}
+.ppl{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}.ppl small{color:var(--soft);font-size:14px}
+.lpanel .note{margin:0 0 8px}.lpanel a{color:inherit}
+.les{border-top:1.5px solid var(--rule)}
+.les>button{width:100%;text-align:left;padding:0;min-height:50px;font-weight:600;font-size:17px;border-radius:0}
+.les>button::after{content:"+";float:right;font-weight:400;font-size:20px}.les.on>button::after{content:""}
+.les>div{padding-bottom:16px}.les p{margin:0 0 10px}
+.lab{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:5px;font-size:15px}.lab li{display:flex;gap:9px;align-items:center}.lab i{width:18px;height:18px;border-radius:5px;flex:none}
+@media(max-width:1000px){.lgrid{grid-template-columns:minmax(0,1fr) 320px;gap:20px}}
+@media(max-width:780px){
+  #learn{padding:4px 16px 32px}.lhead h1{font-size:25px}.back{padding:0 12px;font-size:15px}
+  .lgrid{grid-template-columns:minmax(0,1fr);gap:14px}.lboard{position:static;width:100%}.lpanel{padding:16px}
+}

@@ -68,7 +68,7 @@ function start() {
   flipped = X.me < 0; view = 0; clear(); keep(); render(); next();
   if (innerWidth <= 780) scrollTo({top: 0});
 }
-function clear() { sel = null; step = []; prev = null; hint = null; cursor = null; $('over').hidden = true; }
+function clear() { hideEnd(); sel = null; step = []; prev = null; hint = null; cursor = null; $('over').hidden = true; }
 function keep() { if (X) mem.set('game.' + X.g, {...X, st: undefined}); }
 function revive(g) {
   const o = mem.get('game.' + g); if (!o) return;
@@ -134,9 +134,34 @@ function finish(r) {
   X.end = r; stopAI();
   if (X.g === 'tavla') { X.pts[r.win > 0 ? 0 : 1] += r.pts ||= 1; r.more = Math.max(...X.pts) < X.to; }
   if (X.vs === 'ai' && !r.more) { const k = X.g + X.level, z = mem.get('score', {}); (z[k] ||= [0, 0, 0])[r.win === X.me ? 0 : r.win ? 2 : 1]++; mem.set('score', z); }
-  keep(); $('over').hidden = false; $('over').dataset.k = 'end';
+  X.seen = false; keep(); $('over').hidden = true;
+  const my = X; setTimeout(() => { if (X === my && X.end) showEnd(); }, 850); // son hamle görülsün, sonra sonuç açılsın
   setTimeout(() => tick(r.win && (X?.vs !== 'ai' || r.win === X.me) ? 520 : 170, .3), 160);
 }
+// ---------- sonuç penceresi: yalnız kendi düğmeleriyle kapanır
+let endAt = 0;
+function hideEnd() { $('end').hidden = true; }
+function showEnd() {
+  const r = X.end, ai = X.vs === 'ai', won = r.win && (!ai || r.win === X.me), big = {chess: 6, checkers: 2}[X.g] || 1;
+  const n = X.mv.length, z = mem.get('score', {})[X.g + X.level];
+  $('end').className = 'end ' + (!r.win ? 'draw' : won ? 'won' : 'lost');
+  $('end').innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="endT"><div class="pic">${r.win ? Draw.icon(X.g, r.win * big, col()) : Draw.icon(X.g, big, col()) + Draw.icon(X.g, -big, col())}</div>
+  <h2 id="endT">${title(r)}</h2><p>${r.why}</p>
+  <dl><div><dt>Hamle</dt><dd>${Math.ceil(n / 2)}</dd></div>${X.to > 1 ? `<div><dt>Beyaz - siyah</dt><dd>${X.pts[0]} - ${X.pts[1]}</dd></div><div><dt>Biter</dt><dd>${X.to} sayı</dd></div>` : ''}${ai && z && !r.more ? `<div><dt>${LEVEL[X.level]} karşısında</dt><dd>${z[0]} / ${z[1]} / ${z[2]}</dd></div>` : ''}</dl>
+  ${ai && z && !r.more ? '<p class="mini">Galibiyet / beraberlik / mağlubiyet</p>' : ''}
+  <div class="row"><button type="button" class="go" data-e="again">${r.more ? 'Sonraki el' : 'Tekrar oyna'}</button><button type="button" class="line" data-e="ok">Tamam</button></div></div>`;
+  $('end').hidden = false; endAt = Date.now(); $('end').firstElementChild.tabIndex = -1; $('end').firstElementChild.focus({preventScroll: true});
+}
+$('end').addEventListener('click', e => {
+  const b = e.target.closest('[data-e]'); if (!b || Date.now() - endAt < 450) return; // son hamlenin tıklaması buraya sayılmasın
+  hideEnd(); X.seen = true; keep(); if (b.dataset.e === 'again') again(X); else { render(); $('again').focus({preventScroll: true}); }
+});
+$('end').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return; const l = [...$('end').querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus();
+});
+$('again').onclick = () => again(X);
+$('showEnd').onclick = showEnd;
+
 function undo() {
   if (X.g === 'tavla' && X.part.length && !X.end && human(cur().turn)) { stopAI(); thinking = false; X.part.pop(); sel = null; keep(); render(); next(); return; }
   if (!X.mv.length) return; stopAI();
@@ -266,6 +291,7 @@ function status() {
     if (X.g === 'checkers' && legal()[0]?.x.length) t += ', taş alman gerekiyor';
   }
   $('status').textContent = t;
+  $('after').hidden = !X.end; if (X.end) $('again').textContent = X.end.more ? 'Sonraki el' : 'Tekrar oyna';
   $('swap').hidden = !(X.g === 'hex' && canAct() && legal().includes(-2));
   $('undo').disabled = !X.part?.length && (!X.mv.length || X.vs === 'ai' && X.me !== X.st[0].turn && X.mv.length < 2); $('hint').disabled = !canAct(); $('resign').disabled = !!X.end;
   document.querySelector('[data-n=first]').disabled = document.querySelector('[data-n=prev]').disabled = !view;
@@ -276,6 +302,7 @@ const title = r => r.more ? X.vs === 'ai' ? r.win === X.me ? 'Eli kazandın' : '
 
 function render() {
   if (document.body.classList.contains('home')) return home();
+  if (document.body.classList.contains('learn')) return Teach.draw();
   const vb = Draw.geo.view(game); document.body.classList.toggle('wide', vb[2] > vb[3]); root.style.setProperty('--ar', vb[2] / vb[3]); $('flip').hidden = !!STONE[game];
   document.body.classList.toggle('setup', !X);
   root.style.setProperty('--l', cfg.l); root.style.setProperty('--d', cfg.d); root.style.setProperty('--wall', Math.abs(Draw.lum(cfg.wall) - .9) < .12 && !dark() ? cfg.d : cfg.wall);
@@ -288,9 +315,6 @@ function render() {
     let h = ''; X.mv.forEach((m, i) => { if (i % 2 === 0) h += `<li>${i / 2 + 1}.</li>`; h += `<li style="padding:2px 0"><button type="button" data-v="${i + 1}" ${view === i + 1 ? 'aria-current="true"' : ''}>${X.nm?.[i] ?? E().name(X.st[i], m)}</button></li>`; });
     $('log').innerHTML = h || '<li class="none">Hamleler burada listelenir.</li>';
     const c = $('log').querySelector('[aria-current]'); if (c) $('log').scrollTop = c.offsetTop - $('log').offsetTop - 90;
-    if ($('over').dataset.k === 'end' && !$('over').hidden && X.end) {
-      $('over').innerHTML = `<div role="dialog" aria-label="Oyun bitti"><h2>${title(X.end)}</h2><p>${X.end.why}${X.to > 1 ? `<br>Beyaz ${X.pts[0]}, siyah ${X.pts[1]} (${X.to} olan kazanır)` : ''}</p><div class="row"><button type="button" class="go" data-o="again" style="width:auto;padding:0 22px;min-height:46px">${X.end.more ? 'Sonraki el' : 'Tekrar oyna'}</button><button type="button" data-o="close">Tahtaya bak</button></div></div>`;
-    }
   } else $('over').hidden = true;
   const z = mem.get('score', {})[game + (X ? X.level : cfg.level)];
   $('score').textContent = z && (X ? X.vs : cfg.vs) === 'ai' ? `${LEVEL[X ? X.level : cfg.level]} seviyesine karşı: ${z[0]} galibiyet, ${z[1]} beraberlik, ${z[2]} mağlubiyet` : '';
@@ -475,8 +499,7 @@ $('fresh').onclick = () => { stopAI(); mem.set('game.' + game, null); open[game]
 $('over').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b?.dataset.m) { $('over').hidden = true; commit(+b.dataset.m); }
-  else if (b?.dataset.o === 'again') { const o = X; $('over').hidden = true; again(o); }
-  else if (b?.dataset.o === 'close' || e.target === $('over')) { $('over').hidden = true; board(); }
+  else if (e.target === $('over')) { $('over').hidden = true; board(); } // terfiden vazgeç
 });
 function again(o) { // aynı ayarlarla
   const more = o.end?.more, f = more ? o.end.win : first(game); // tavlada sonraki ele eli alan başlar
@@ -502,6 +525,13 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 addEventListener('keydown', e => { if (e.key === 'Escape' && !document.fullscreenElement && sel == null && !prev) setFull(false); }, true);
 
 // ---------- oyun seçimi
+const SLUG = Object.fromEntries(Object.entries(HASH).map(([h, g]) => [g, h])), LES = Object.fromEntries(Object.entries(HASH).map(([h, g]) => [h + '-ders', g]));
+const Teach = self.LearnUI({cfg, save, col, names: NAMES, slug: SLUG, busy: g => open[g] && !open[g].end && open[g].mv.length > 0,
+  play(g, b, it) { // dersteki ya da maçtaki konumdan yapay zekâya karşı devam
+    const st = b.st.slice(0, b.at + 1), mv = b.mv.slice(0, b.at), s = st[st.length - 1];
+    open[g] = {g, vs: 'ai', level: cfg.level, variant: it.v || 'turkish', me: s.turn, t: 0, inc: 0, clk: [0, 0], opt: {n: 11, swap: false}, st, mv, tm: mv.map(() => [0, 0]), end: null, first: st[0].turn, to: 1, pts: [0, 0], dice: null, part: []};
+    mem.set('game.' + g, {...open[g], st: undefined}); location.hash = SLUG[g];
+  }});
 function home() {
   root.style.setProperty('--l', cfg.l); root.style.setProperty('--d', cfg.d);
   const was = game; $('cards').innerHTML = Object.entries(HASH).map(([h, g]) => {
@@ -511,11 +541,14 @@ function home() {
   document.querySelectorAll('#tabs a').forEach(a => a.removeAttribute('aria-current'));
 }
 function route() {
-  stopAI(); keep(); const h = HASH[location.hash.slice(1)]; document.body.classList.toggle('home', !h); $('home').hidden = !!h; document.querySelector('main').hidden = !h;
+  stopAI(); keep(); const h = HASH[location.hash.slice(1)]; document.body.classList.toggle('home', !h); $('home').hidden = !!h; $('main').hidden = !h;
+  const les = LES[location.hash.slice(1)]; document.body.classList.toggle('learn', !!les); $('learn').hidden = !les; if (les) { $('home').hidden = true; document.body.classList.remove('home'); X = null; clear(); setFull(false); Teach.open(les); document.querySelectorAll('#tabs a').forEach(a => a.dataset.g === les ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); scrollTo(0, 0); return; }
   if (!h) { X = null; clear(); setFull(false); home(); scrollTo(0, 0); return; }
   game = h; X = open[game] || null; wm = 0; clear();
   if (X) { view = X.mv.length; flipped = X.me < 0; }
+  $('learnLink').href = '#' + SLUG[game] + '-ders';
   form(); looks(); render(); next();
+  if (X?.end && !X.seen) showEnd();
 }
 addEventListener('hashchange', route);
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => render());

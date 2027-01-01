@@ -36,6 +36,24 @@ Yedi masa oyununu tek yerde toplayan, modern ve sade bir web sitesi: **satranç,
   <img src="screenshots/13-mobil-tavla.png" width="240" alt="Telefonda tavla">
 </p>
 
+## Daha iyi nasıl oynarsın?
+
+Her oyunun bir ders bölümü var: neyin önemli olduğu, açılışlar, taktikler ve gerçek final maçları. Hepsi tahtada hamle hamle ilerletilip geri alınabiliyor. Açılışlarda ve maçlarda istediğin konumdan yapay zekâya karşı devam edebilirsin.
+
+| Tahtanın önemli bölgeleri | Açılışlar |
+|---|---|
+| ![Reversi dersi: köşeler ve tehlikeli kareler](screenshots/14-dersler.png) | ![İspanyol açılışı](screenshots/15-acilislar.png) |
+
+| 2016 Dünya Şampiyonası, Carlsen - Karjakin | 2009 tavla finali, Mochizuki - Trabolt |
+|---|---|
+| ![Carlsen - Karjakin maçı](screenshots/16-final-maclari.png) | ![Mochizuki - Trabolt maçı](screenshots/17-tavla-finali.png) |
+
+| Oyun sonu | Telefonda ders |
+|---|---|
+| ![Oyun sonu penceresi](screenshots/18-sonuc.png) | <img src="screenshots/19-mobil-ders.png" width="240" alt="Telefonda Quoridor dersi"> |
+
+**Maç kayıtlarının kaynakları:** açık PGN arşivleri (satranç), Open Checker Archive (klasik dama), Hardy Hübener maç arşivi (tavla), WTHOR (Reversi), RenjuNet (Gomoku), Alberta Üniversitesi Benzene projesi (Hex). Quoridor ve Türk daması için hamleleri yazılı, herkese açık bir final kaydı bulunamadı; oralardaki maçlar sitenin kendi yapay zekâsının oynadığı, açıkça "örnek maç" diye etiketlenmiş maçlardır.
+
 ## Oyunlar
 
 | Oyun | Neler var |
@@ -53,6 +71,7 @@ Yedi masa oyununu tek yerde toplayan, modern ve sade bir web sitesi: **satranç,
 - **Zorluk:** Acemi, Kolay, Orta, Zor, Usta
 - **Süre:** süresiz, hazır süreler ya da kendi dakikan ve hamle başına ek saniyen
 - **Görünüm:** tahta, taş ve duvar renkleri, açık ve koyu sayfa, tam ekran
+- **Dersler:** önemli bölgeler, açılışlar, taktikler, final maçları
 - **Oyun içinde:** geri alma, ipucu, eski hamlelere dönme, hamle listesi, sürükleyip bırakma
 - Yarım kalan oyun, ayarlar ve skor tarayıcıda saklanır
 - Fare, dokunmatik ve klavye ile oynanır (ok tuşları ve Enter)
@@ -81,7 +100,7 @@ Sonra tarayıcıda `http://localhost:8000` adresini aç. Derleme adımı ve bağ
 npm test
 ```
 
-Kurallar, bilinen hamle sayılarıyla (perft) ve özel konumlarla denetlenir. Seviyeleri birbirine karşı oynatmak için: `node test/engine.test.js mac`. Testler her push'ta GitHub Actions üzerinde de çalışır.
+Kurallar, bilinen hamle sayılarıyla (perft) ve özel konumlarla denetlenir. Derslerdeki ve final maçlarındaki her hamle de kural motorundan geçirilir. Seviyeleri birbirine karşı oynatmak için: `node test/engine.test.js mac`. Testler her push'ta GitHub Actions üzerinde de çalışır.
 
 ## Klasör yapısı
 
@@ -94,6 +113,10 @@ js/ai.js              ortak arama motoru
 js/worker.js          yapay zekânın çalıştığı iş parçacığı
 js/chess.js ...       her oyunun kuralları ve değerlendirmesi
 js/tavla-net.js       eğitilmiş tavla ağı
+js/learn.js           ders ve maç ekranı
+js/learn-data.js      ders içeriği
+js/learn-core.js      yazılı hamleleri konuma çevirir
+js/matches.js         final maçları ve oyuncular
 tools/train_tavla.c   tavla ağını eğiten program
 test/engine.test.js   testler
 ```

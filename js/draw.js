@@ -13,6 +13,7 @@ self.Draw = (() => {
   const edge = c => lum(c) > .16 ? mix(c, '#0b0d0e', .78) : mix(c, '#ffffff', .68);
 
   const disc = (c, e, r = 40) => `<circle cx="50" cy="${54 - (40 - r) / 4}" r="${r}" fill="${mix(c, '#000000', .42)}"/><circle cx="50" cy="49" r="${r}" fill="${c}" stroke="${e}" stroke-width="2.5"/>`;
+  const ZC = {g: '#36b05a', y: '#f4c430', r: '#e5483a'}; // ders bölgeleri: iyi, önemli, tehlikeli
   // 100x100 kutuda taş
   function piece(game, p, col) {
     const c = p > 0 ? col.w : col.b, e = edge(c), k = Math.abs(p);
@@ -60,6 +61,7 @@ self.Draw = (() => {
       if (o.coords) out.push(`<text x="${x}" y="${top ? 13 : 658}" text-anchor="middle" style="font-size:13px" fill="${mix(dk, '#ffffff', .7)}">${J(j)}</text>`);
     }
     const mark = (i, c, w) => { const j = J(i); if (j === 0) return `<rect x="${T.TX}" y="${u === bot ? 338 : T.M}" width="${T.TW}" height="306" rx="6" fill="none" stroke="${c}" stroke-width="${w}"/>`; if (i === 25) return ''; const {x, top} = tri(j), a = top ? T.M : T.H - T.M, b = top ? 270 : 390; return `<path d="M${x - 26} ${a}L${x} ${b}L${x + 26} ${a}z" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`; };
+    for (const i in o.zone || {}) out.push(mark(u > 0 ? +i : 25 - i, ZC[o.zone[i]], 5));
     for (const i of o.dots || []) out.push(mark(i, '#f4c430', 5));
     for (const i of o.hint || []) out.push(mark(i, '#ff5a1f', 7));
     for (const p of [1, -1]) { const a = p > 0 ? s.w : s.k;
@@ -88,6 +90,7 @@ self.Draw = (() => {
     for (let i = 0; i < N * N; i++) {
       const r = i / N | 0, c = i % N, on = o.line?.includes(i);
       out.push(poly(i, `fill="${on ? '#f4c430' : (r + 2 * c) % 3 ? a : z}" stroke="${mix(col.d, '#000000', .1)}" stroke-width="2"`));
+      if (o.zone?.[i]) out.push(poly(i, `fill="${ZC[o.zone[i]]}" opacity=".62"`));
       const [x, y] = hexAt(N, i);
       if (o.coords && !s.b[i] && (!r || !c)) out.push(`<text x="${x}" y="${y + 5}" text-anchor="middle" style="font-size:14px" fill="${mix(a, '#000000', .6)}">${!r ? 'abcdefghijk'[c] : ''}${!c ? r + 1 : ''}</text>`);
       const st = s.b[i] || (o.ghost === i ? s.turn * 2 : 0);
@@ -114,13 +117,14 @@ self.Draw = (() => {
       if (rv) f = green; if (gm) f = wood;
       if (!gm) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${w}" ${q ? 'rx="7"' : ''} fill="${f}"${rv ? ` stroke="${mix(col.d, '#000000', .3)}" stroke-width="3"` : ''}/>`);
       if (o.line?.includes(i)) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="8" fill="#f4c430"/>`);
+      if (o.zone?.[i]) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="${q ? 7 : 0}" fill="${ZC[o.zone[i]]}" opacity=".62"/>`);
       if (o.last?.includes(i) && !gm) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${w}" ${q ? 'rx="7"' : ''} fill="#f4c430" opacity=".5"/>`);
       if (o.check === i) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="#d62828" opacity=".72"/>`);
       if (o.sel === i) out.push(`<rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${w - 6}" ${q ? 'rx="6"' : ''} fill="#f4c430" fill-opacity=".45" stroke="#f4c430" stroke-width="6"/>`);
       if (o.hint?.includes(i)) out.push(`<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${w - 8}" ${q ? 'rx="6"' : ''} fill="none" stroke="#ff5a1f" stroke-width="8"/>`);
       if (o.coords) {
         const vr = Math.round(y / (q ? S : w)), vc = Math.round(x / (q ? S : w)), fs = gm ? ' style="font-size:13px"' : '', tc = lum(f) > .3 ? mix(f, '#000000', .62) : mix(f, '#ffffff', .75);
-        if (!vc) out.push(`<text x="${x + 6}" y="${y + (gm ? 14 : 20)}"${fs} fill="${tc}">${n - r}</text>`);
+        if (!vc) out.push(`<text x="${x + 6}" y="${y + (gm ? 14 : 20)}"${fs} fill="${tc}">${rv ? r + 1 : n - r}</text>`);
         if (vr === n - 1) out.push(`<text x="${x + w - 6}" y="${y + w - 7}" text-anchor="end"${fs} fill="${tc}">${tag[c]}</text>`);
       }
     }
@@ -146,5 +150,5 @@ self.Draw = (() => {
     if (o.cursor != null) { const [x, y, w] = geo.xy(g, o.cursor, flip); out.push(`<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${w - 8}" fill="none" stroke="#fff" stroke-width="7"/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${w - 8}" fill="none" stroke="#15181a" stroke-width="3"/>`); }
     return out.join('');
   }
-  return {board, icon, spot, hitTavla, hitHex, geo, lum, S, C};
+  return {board, icon, ZC, spot, hitTavla, hitHex, geo, lum, S, C};
 })();

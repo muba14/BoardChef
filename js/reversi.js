@@ -47,7 +47,7 @@
     if (s.n > 50) v += diff(b) * u * (s.n - 50) * 2;
     return Math.round(v);
   }
-  const sq = i => i < 0 ? 'pas' : 'abcdefgh'[i & 7] + (8 - (i >> 3));
+  const sq = i => i < 0 ? 'pas' : 'abcdefgh'[i & 7] + ((i >> 3) + 1); // Othello yazımı: a1 sol üst
   return {init, moves, pseudo: moves, play, key, result, evaluate, terminal, count, flips, left: s => 65 - s.n,
     order: (s, m) => m < 0 ? 0 : P[m] > 100 ? 9e5 : 1000 + P[m], noisy: () => false, id: m => m, from: () => -1, to: m => m, path: m => [m], name: (s, m) => sq(m)};
 })();
