@@ -4,7 +4,7 @@
 
 [Türkçe](README.md)
 
-Seven board games in one clean, modern website: **chess, checkers, backgammon, Quoridor, Reversi, Gomoku and Hex**. Play a computer opponent with five levels, or a friend on the same screen. No account, server or install needed, everything runs in the browser.
+Seven board games in one clean, modern website: **chess, checkers, backgammon, Quoridor, Reversi, Gomoku and Hex**. Play a computer opponent with five levels, a friend on the same screen, or a friend online through an invite link. No account or install needed.
 
 **Live site:** https://muba14.github.io/BoardChef/ (use the TR/EN button in the header to switch language)
 
@@ -13,6 +13,7 @@ Seven board games in one clean, modern website: **chess, checkers, backgammon, Q
 ## Features
 
 - **Computer opponent:** Beginner, Easy, Medium, Hard and Master
+- **Online with a friend:** send a link and each of you plays on your own device. Moves travel encrypted over free public MQTT brokers, so there is no backend to host (and no uptime guarantee)
 - **Who is ahead:** a live advantage bar next to the board and an accuracy score for your last move
 - **Game review:** winning chances graph, accuracy for both sides, mistakes and better moves
 - **Sharing:** a finished game fits in a link. Whoever opens it can replay it move by move and play on from any position

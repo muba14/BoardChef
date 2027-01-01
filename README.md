@@ -4,7 +4,7 @@
 
 [English](README.en.md)
 
-Yedi masa oyununu tek yerde toplayan, modern ve sade bir web sitesi: **satranç, dama, tavla, Quoridor, Reversi, Gomoku ve Hex**. Beş seviyeli yapay zekâya karşı ya da aynı ekranda iki kişi oynanır. Üyelik, sunucu ya da kurulum gerekmez, her şey tarayıcıda çalışır.
+Yedi masa oyununu tek yerde toplayan, modern ve sade bir web sitesi: **satranç, dama, tavla, Quoridor, Reversi, Gomoku ve Hex**. Beş seviyeli yapay zekâya karşı, aynı ekranda iki kişi ya da bir linkle arkadaşına karşı online oynanır. Üyelik ve kurulum gerekmez.
 
 **Canlı site:** https://muba14.github.io/BoardChef/ (telefona ya da bilgisayara uygulama olarak yüklenebilir, internetsiz de çalışır)
 
@@ -55,6 +55,16 @@ Her oyunun bir ders bölümü var: neyin önemli olduğu, açılışlar, taktikl
 | ![Oyun sonu penceresi](screenshots/18-sonuc.png) | <img src="screenshots/19-mobil-ders.png" width="240" alt="Telefonda Quoridor dersi"> |
 
 **Maç kayıtlarının kaynakları:** açık PGN arşivleri (satranç), Open Checker Archive (klasik dama), Hardy Hübener maç arşivi (tavla), WTHOR (Reversi), RenjuNet (Gomoku), Alberta Üniversitesi Benzene projesi (Hex). Quoridor ve Türk daması için hamleleri yazılı, herkese açık bir final kaydı bulunamadı; oralardaki maçlar sitenin kendi yapay zekâsının oynadığı, açıkça "örnek maç" diye etiketlenmiş maçlardır.
+
+## Arkadaşınla online
+
+"Online" seçilince bir davet linki oluşur. Arkadaşın linki açınca oyun başlar, herkes kendi cihazından oynar. Sayfa kapansa ya da bağlantı kopsa da maç kaldığı yerden devam eder. Yedi oyunun hepsinde çalışır.
+
+| Davet | Telefonda online maç |
+|---|---|
+| ![Online davet ekranı](screenshots/24-online-davet.png) | <img src="screenshots/25-online-telefon.png" width="240" alt="Telefonda online satranç"> |
+
+**Nasıl çalışıyor?** Projenin kendi sunucusu yok. Hamleler herkese açık, ücretsiz MQTT sunucuları üzerinden WebSocket ile gider (`js/online.js`, hazır kütüphane kullanılmadı). Aynı mesaj dört sunucuya birden yollanır, biri çalışmazsa öbürü yeter. Mesajlar linkteki gizli anahtardan üretilen anahtarla (AES-GCM) şifrelenir. İki taraf da bütün maçı tutar, gelen her hamle kural motorundan geçer. Bu sunucular deneme amaçlıdır, kesintisiz çalışma garantisi vermez. Tavlada zarı atan tarafın tarayıcısı belirler, yani oyun arkadaşlar arasında güvene dayanır.
 
 ## Kim önde? Maç incelemesi
 
@@ -134,6 +144,7 @@ js/chess.js ...       her oyunun kuralları ve değerlendirmesi
 js/tavla-net.js       eğitilmiş tavla ağı
 js/analysis.js        konum değerlendirme sırası ve hamle doğruluğu
 js/review.js          maç incelemesi ekranı
+js/online.js          online oda: MQTT bağlantısı ve şifreleme
 js/share.js           maçı link koduna çevirir
 js/stats.js           istatistik sayfası
 js/i18n.js            dil desteği ve arayüzün İngilizcesi

@@ -34,6 +34,6 @@ self.Share = (() => {
     return {g, vs: f & 1 ? 'ai' : 'two', level: f >> 5, variant, me: f & 2 ? 1 : -1, first, opt, st, mv, end};
   }
   // Artifact ya da dosyadan açıldıysa link yayındaki siteye gitsin
-  const link = code => (/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : HOME) + '#mac-' + code;
-  return {encode, decode, link, HOME};
+  const base = () => /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : HOME, link = code => base() + '#mac-' + code;
+  return {encode, decode, link, base, HOME};
 })();

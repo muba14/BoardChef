@@ -1,6 +1,6 @@
 // İnternetsiz çalışma. Önce ağdan alır ki yeni sürüm hemen görünsün, ağ yoksa ya da 4 saniyede cevap gelmezse kayıtlı kopyayı açar.
-const CACHE = 'boardchef-1', FILES = ['./', 'css/style.css', 'logo.svg', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/maskable.png', 'icons/apple-touch.png',
-  ...['chess', 'checkers', 'quoridor', 'reversi', 'gomoku', 'hex', 'tavla-net', 'tavla', 'ai', 'worker', 'draw', 'share', 'analysis', 'learn-core', 'learn-data', 'matches', 'learn', 'review', 'stats', 'learn-en', 'i18n', 'app'].map(f => `js/${f}.js`)];
+const CACHE = 'boardchef-2', FILES = ['./', 'css/style.css', 'logo.svg', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/maskable.png', 'icons/apple-touch.png',
+  ...['chess', 'checkers', 'quoridor', 'reversi', 'gomoku', 'hex', 'tavla-net', 'tavla', 'ai', 'worker', 'draw', 'share', 'analysis', 'online', 'learn-core', 'learn-data', 'matches', 'learn', 'review', 'stats', 'learn-en', 'i18n', 'app'].map(f => `js/${f}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('boardchef-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

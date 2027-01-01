@@ -130,3 +130,24 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
   for (const i of JSON.parse(J('manifest.webmanifest')).icons) assert(list.includes(i.src));
   console.log('İngilizce ve internetsiz liste ✓');
 }
+(async () => { // online: iki taraf, sahte mesaj sunucusu üzerinden şifreli haberleşebilmeli
+  const keep = new Map(), all = new Set(), un = {};
+  self.WebSocket = class { // gelen paketleri işleyen, cevapları ikişer baytlık parçalar hâlinde veren sunucu
+    constructor() { this.t = new Set(); all.add(this); setTimeout(() => this.onopen?.()); }
+    give(b) { for (let i = 0; i < b.length; i += 2) this.onmessage?.({data: Uint8Array.from(b.slice(i, i + 2)).buffer}); }
+    send(u) {
+      const b = [...u], k = b[0] >> 4; let i = 1; while (b[i] & 128) i++; const body = b.slice(i + 1);
+      if (k === 1) this.give([0x20, 2, 0, 0]);
+      else if (k === 8) { for (let p = 2; p < body.length;) { const n = body[p] << 8 | body[p + 1]; this.t.add(String.fromCharCode(...body.slice(p + 2, p + 2 + n))); p += 3 + n; } this.give([0x90, 5, 0, 1, 0, 0, 0]); for (const [t, m] of keep) if (this.t.has(t)) this.give(m); }
+      else if (k === 3) { const n = body[0] << 8 | body[1], t = String.fromCharCode(...body.slice(2, 2 + n)); un[t] = body; if (b[0] & 1) keep.set(t, b); for (const w of all) if (w.t.has(t)) w.give(b); }
+    }
+    close() { all.delete(this); }
+  };
+  (0, eval)(fs.readFileSync(path.join(__dirname, '../js/online.js'), 'utf8')); const code = Online.code(), got = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  assert(Online.valid(code)); assert(!Online.valid('abc')); assert.notEqual(code, Online.code());
+  const big = {r: 1, c: 'x'.repeat(900)}, a = Online.room(code, () => {}, ['a']); await wait(60); assert.equal(a.up, 1); await a.doc(0, big);
+  const b = Online.room(code, (k, s, o) => k !== 'net' && got.push([k, s, o]), ['a']), z = Online.room(Online.code(), (k, s) => k !== 'net' && got.push(['yabancı', s]), ['a']); await wait(60); // sonradan gelen son durumu alır
+  await a.beat({s: 0, n: 3}); await wait(60); assert.deepEqual(got, [['doc', 0, big], ['beat', 0, {s: 0, n: 3}]]);
+  for (const t in un) assert(!String.fromCharCode(...un[t]).includes('xxx')); // içerik şifreli
+  a.close(); b.close(); z.close(); assert.equal(all.size, 0); console.log('online oda ✓');
+})().catch(e => { console.error(e); process.exit(1); });
