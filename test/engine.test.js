@@ -96,3 +96,37 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
   for (const g in MATCHES) for (const it of MATCHES[g]) { const b = LearnCore.build(g, it), r = GAMES[g].result(b.st[b.st.length - 1], 1); if (r) assert.equal(r.win, it.r, it.t); for (const p in it.n) assert(+p <= b.mv.length, it.t); n++; }
   console.log('dersler ve maçlar ✓', n);
 }
+{ // paylaşım kodu: maç kodlanıp geri açılınca aynı kalmalı, bozuk kod açılmamalı
+  for (const f of ['share', 'analysis']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')); let n = 0;
+  for (const g in GAMES) for (let k = 0; k < 8; k++) {
+    const G = GAMES[g], opt = {variant: k % 2 ? 'classic' : 'turkish', n: [7, 9, 11][k % 3], swap: !!(k & 1)}, first = g === 'tavla' && k % 2 ? -1 : ['reversi', 'gomoku', 'hex'].includes(g) ? -1 : 1;
+    const st = [G.init({...opt, first})], mv = []; let r;
+    while (mv.length < 200) { const s = st[st.length - 1]; r = G.result(s, st.filter(x => G.key(x) === G.key(s)).length); if (r) break; let m; if (g === 'tavla') { const d = T.roll(), l = T.turns(s, d); m = {d, m: l[Math.random() * l.length | 0].m}; } else { const l = G.moves(s); m = l[Math.random() * l.length | 0]; } mv.push(m); st.push(G.play(s, m)); }
+    const x = {g, vs: k % 2 ? 'ai' : 'two', level: k % 5, variant: opt.variant, me: k % 3 ? 1 : -1, first, opt, st, mv, end: r || {win: 1, why: 'Oyun terk edildi'}}, c = Share.encode(x), y = Share.decode(c);
+    assert(/^[\w-]+$/.test(c)); assert.equal(G.key(y.st[y.st.length - 1]), G.key(st[st.length - 1]), g); for (const q of ['vs', 'level', 'me', 'first']) assert.equal(y[q], x[q]); assert.equal(y.end.win, x.end.win); assert.equal(y.end.why, x.end.why);
+    assert.throws(() => Share.decode(c.slice(0, -3))); assert.throws(() => Share.decode(c.slice(1))); n++;
+  }
+  // değerlendirme: çoban matına izin veren hamle büyük hata sayılmalı
+  const c = GAMES.chess, st = [c.init()], mv = []; for (const t of ['e4', 'e5', 'Vh5', 'Ac6', 'Fc4', 'Af6', 'Vxf7#']) { const s = st[st.length - 1], m = c.moves(s).find(m => c.name(s, m) === t); mv.push(m); st.push(c.play(s, m)); }
+  const t = {g: 'chess', st, mv, end: {win: 1}, an: st.map((s, i) => i === mv.length ? {p: 1} : AI.analyze('chess', s, {ms: 250}))};
+  assert.equal(Analysis.move(t, 5).mark, 'Büyük hata'); assert.equal(Analysis.move(t, 6).mark, 'En iyi'); const [w, b] = Analysis.sides(t); assert(w.acc > b.acc);
+  for (const g in GAMES) { const s = GAMES[g].init({n: 7}), a = AI.analyze(g, s, {ms: 60, move: g === 'tavla' ? {d: [3, 1], m: [[8, 3], [6, 1]]} : undefined}); assert(a.p > .2 && a.p < .8, g); }
+  console.log('maç kodu ve değerlendirme ✓', n);
+}
+{ // İngilizce: derslerde ve kodda çevrilmemiş metin kalmamalı
+  const J = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); for (const f of ['learn-en', 'i18n']) (0, eval)(J(`js/${f}.js`));
+  const same = (a, b, t) => assert.equal(Object.keys(a || {}).length, (b || []).length, t);
+  for (const g in LEARN) for (const k in LEARN[g]) { assert.equal(LEARN[g][k].length, LEARN_EN[g][k].length); LEARN[g][k].forEach((x, i) => { same(x.lab, LEARN_EN[g][k][i][2], x.t); same(x.n, LEARN_EN[g][k][i][3], x.t); }); }
+  for (const g in MATCHES) { assert.equal(MATCHES[g].length, MATCHES_EN[g].length); MATCHES[g].forEach((x, i) => same(x.n, MATCHES_EN[g][i][3], x.t)); assert.equal(PLAYERS[g].length, PLAYERS_EN[g].length); }
+  const miss = new Set(), tr = /[çğıöşüÇĞİÖŞÜâ]/;
+  for (const f of ['app', 'review', 'stats', 'learn']) for (const m of J(`js/${f}.js`).replace(/^const RULES = \{[\s\S]*?\]\};$/m, '').replace(/(^|\s)\/\/.*$/gm, '').matchAll(/'([^'\n\\]+)'|>([^<>$`{}]+)</g)) { const s = (m[1] ?? m[2]).trim(); if (tr.test(s) && !/[<>=]/.test(s) && I18N.raw(s) === s) miss.add(s); }
+  const html = J('index.html').replace(/<head>[\s\S]*<\/head>/, '').replace(/<script[\s\S]*?<\/script>/g, ''); for (const m of html.matchAll(/>([^<>]+)<|(?:aria-label|title)="([^"]+)"/g)) { const s = (m[1] ?? m[2]).trim(); if (tr.test(s) && I18N.raw(s) === s) miss.add(s); }
+  miss.delete('Türkçe'); for (const s of ['Öneri:', 'Beyazın', 'Siyahın', 'Beyazın kazanma ihtimali', 'Siyahın kazanma ihtimali', 'Kazanma ihtimalin', ', önce kırık pulunu sok', ', şah çekildi', ', taş alman gerekiyor']) miss.delete(s); // kalıp içinde çevrilenler
+  assert.deepEqual([...miss], []);
+  assert.equal(I18N.raw('Şe2'), 'Ke2'); assert.equal(I18N.raw('3. hamle, beyaz: Kae1'), 'Move 3, white: Rae1'); assert.equal(I18N.raw('Kazanma ihtimalin %63'), 'Your winning chances: 63%'); assert.equal(I18N.raw('Sıra sende, şah çekildi'), 'Your turn, you are in check');
+  // internetsiz çalışma: sayfanın kullandığı her dosya kayıt listesinde olmalı
+  const sw = J('sw.js'), list = new Function(sw.match(/const CACHE[\s\S]*?;/)[0] + 'return FILES')(); for (const f of list.slice(1)) assert(fs.existsSync(path.join(__dirname, '..', f)), f);
+  for (const m of J('index.html').matchAll(/(?:src|href)="((?:js|css|icons)\/[^"]+|[\w.-]+\.(?:svg|webmanifest))"/g)) assert(list.includes(m[1]), m[1]);
+  for (const i of JSON.parse(J('manifest.webmanifest')).icons) assert(list.includes(i.src));
+  console.log('İngilizce ve internetsiz liste ✓');
+}

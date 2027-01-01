@@ -18,7 +18,7 @@ self.Draw = (() => {
   function piece(game, p, col) {
     const c = p > 0 ? col.w : col.b, e = edge(c), k = Math.abs(p);
     if (game === 'chess') return `<g fill="${c}" stroke="${e}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${PIECE[k]}${base}</g>`.replace('class="eye"', `fill="${e}" stroke="none"`).replace('class="cut"', 'fill="none"');
-    if (game === 'reversi' || game === 'gomoku') return disc(c, e, game === 'gomoku' ? 43 : 40);
+    if (game === 'reversi' || game === 'gomoku' || game === 'hex') return disc(c, e, game === 'gomoku' ? 43 : 40);
     if (game === 'checkers' || game === 'tavla') return `<circle cx="50" cy="54" r="37" fill="${mix(c, '#000000', .38)}"/><circle cx="50" cy="49" r="37" fill="${c}" stroke="${e}" stroke-width="2.5"/><circle cx="50" cy="49" r="26" fill="none" stroke="${e}" stroke-width="2.5" opacity=".5"/>` +
       (k === 2 ? `<path d="M32 38l9 8 9-14 9 14 9-8-4 25H36z" fill="${e}" stroke="${e}" stroke-width="3" stroke-linejoin="round"/>` : '');
     return `<ellipse cx="50" cy="82" rx="30" ry="9" fill="#000" opacity=".22"/><g fill="${c}" stroke="${e}" stroke-width="3.5" stroke-linejoin="round"><path d="M50 40c9 0 12 14 19 32 3 9-5 13-19 13s-22-4-19-13c7-18 10-32 19-32z"/><circle cx="50" cy="29" r="17"/></g>`;

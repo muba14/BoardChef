@@ -2,9 +2,11 @@
 
 # BoardChef
 
+[English](README.en.md)
+
 Yedi masa oyununu tek yerde toplayan, modern ve sade bir web sitesi: **satranç, dama, tavla, Quoridor, Reversi, Gomoku ve Hex**. Beş seviyeli yapay zekâya karşı ya da aynı ekranda iki kişi oynanır. Üyelik, sunucu ya da kurulum gerekmez, her şey tarayıcıda çalışır.
 
-**Canlı site:** https://muba14.github.io/BoardChef/
+**Canlı site:** https://muba14.github.io/BoardChef/ (telefona ya da bilgisayara uygulama olarak yüklenebilir, internetsiz de çalışır)
 
 ![Oyun seçme ekranı](screenshots/1-oyunlar.png)
 
@@ -54,6 +56,18 @@ Her oyunun bir ders bölümü var: neyin önemli olduğu, açılışlar, taktikl
 
 **Maç kayıtlarının kaynakları:** açık PGN arşivleri (satranç), Open Checker Archive (klasik dama), Hardy Hübener maç arşivi (tavla), WTHOR (Reversi), RenjuNet (Gomoku), Alberta Üniversitesi Benzene projesi (Hex). Quoridor ve Türk daması için hamleleri yazılı, herkese açık bir final kaydı bulunamadı; oralardaki maçlar sitenin kendi yapay zekâsının oynadığı, açıkça "örnek maç" diye etiketlenmiş maçlardır.
 
+## Kim önde? Maç incelemesi
+
+Oyun sırasında tahtanın yanındaki çubuk kimin önde olduğunu, panel de son hamlenin ne kadar doğru olduğunu gösterir. Maç bitince kazanma ihtimali grafiği, iki tarafın doğruluk oranı, hatalar ve daha iyi olacak hamleler açılır. Maç tek bir linkle paylaşılır: açan kişi hamle hamle izler, istediği konumdan kendisi devam eder.
+
+![Maç incelemesi](screenshots/20-mac-inceleme.png)
+
+| İstatistik | Telefonda inceleme |
+|---|---|
+| ![İstatistik sayfası](screenshots/21-istatistik.png) | <img src="screenshots/23-mobil-inceleme.png" width="240" alt="Telefonda maç incelemesi"> |
+
+Oranlar sitenin kendi yapay zekâsının tahminidir. Yapay zekâ kendisiyle oynatılıp skorlarının sonucu ne kadar bildirdiği ölçüldü, ihtimaller buna göre hesaplanıyor.
+
 ## Oyunlar
 
 | Oyun | Neler var |
@@ -73,6 +87,11 @@ Her oyunun bir ders bölümü var: neyin önemli olduğu, açılışlar, taktikl
 - **Görünüm:** tahta, taş ve duvar renkleri, açık ve koyu sayfa, tam ekran
 - **Dersler:** önemli bölgeler, açılışlar, taktikler, final maçları
 - **Oyun içinde:** geri alma, ipucu, eski hamlelere dönme, hamle listesi, sürükleyip bırakma
+- **Maç incelemesi:** kim önde çubuğu ve grafiği, hamle doğruluğu, daha iyi hamle önerisi
+- **Paylaşma:** biten maç bir linke sığar, sunucuya hiçbir şey gönderilmez
+- **İstatistik:** oyuna ve seviyeye göre kazanma oranı, galibiyet serisi, son 100 maç
+- **Uygulama olarak yükleme:** ana ekrana eklenir, internetsiz de çalışır
+- **Dil:** Türkçe ve İngilizce, dersler ve final maçları dahil
 - Yarım kalan oyun, ayarlar ve skor tarayıcıda saklanır
 - Fare, dokunmatik ve klavye ile oynanır (ok tuşları ve Enter)
 
@@ -100,7 +119,7 @@ Sonra tarayıcıda `http://localhost:8000` adresini aç. Derleme adımı ve bağ
 npm test
 ```
 
-Kurallar, bilinen hamle sayılarıyla (perft) ve özel konumlarla denetlenir. Derslerdeki ve final maçlarındaki her hamle de kural motorundan geçirilir. Seviyeleri birbirine karşı oynatmak için: `node test/engine.test.js mac`. Testler her push'ta GitHub Actions üzerinde de çalışır.
+Kurallar, bilinen hamle sayılarıyla (perft) ve özel konumlarla denetlenir. Derslerdeki ve final maçlarındaki her hamle de kural motorundan geçirilir. Paylaşım kodlarının bozulmadan açıldığı, çevrilmemiş metin kalmadığı ve internetsiz listesinin tam olduğu da denetlenir. Seviyeleri birbirine karşı oynatmak için: `node test/engine.test.js mac`. Testler her push'ta GitHub Actions üzerinde de çalışır.
 
 ## Klasör yapısı
 
@@ -113,6 +132,14 @@ js/ai.js              ortak arama motoru
 js/worker.js          yapay zekânın çalıştığı iş parçacığı
 js/chess.js ...       her oyunun kuralları ve değerlendirmesi
 js/tavla-net.js       eğitilmiş tavla ağı
+js/analysis.js        konum değerlendirme sırası ve hamle doğruluğu
+js/review.js          maç incelemesi ekranı
+js/share.js           maçı link koduna çevirir
+js/stats.js           istatistik sayfası
+js/i18n.js            dil desteği ve arayüzün İngilizcesi
+js/learn-en.js        derslerin İngilizcesi
+sw.js                 internetsiz çalışma
+manifest.webmanifest  uygulama olarak yükleme bilgileri
 js/learn.js           ders ve maç ekranı
 js/learn-data.js      ders içeriği
 js/learn-core.js      yazılı hamleleri konuma çevirir

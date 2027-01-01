@@ -78,6 +78,6 @@
   const roll = () => { const o = [], b = new Uint8Array(1); while (o.length < 2) { crypto.getRandomValues(b); if (b[0] < 252) o.push(b[0] % 6 + 1); } return o.sort((x, y) => y - x); };
   const nm = (f, d) => (f === 25 ? 'bar' : f) + '/' + (to(f, d) || 'çık');
   function name(s, m) { let t = s; const o = []; for (const [f, d] of m.m) { t = step(t, f, d); o.push(nm(f, d) + (t.hit ? '*' : '')); } return m.d.join('-') + ': ' + (o.join(' ') || 'pas'); }
-  return {init, play, apply, step, steps, singles, turns, expand, drop, to, result, pips, choose, probs, roll, name, mine, opp,
+  return {init, play, apply, step, steps, singles, turns, expand, drop, to, result, pips, choose, probs, after, roll, name, mine, opp,
     key: s => s.w.join() + '|' + s.k.join() + s.turn, moves: () => [0], noisy: () => false};
 })();

@@ -8,7 +8,7 @@ self.AI = (() => {
     {depth: 60, ms: 2800, noise: 0, slip: 0}];
   const MATE = 1e6, STOP = {};
 
-  function think(game, s, {level = 2, history = [], ms, ply = 99, rand = Math.random, dice} = {}) {
+  function think(game, s, {level = 2, history = [], ms, ply = 99, rand = Math.random, dice, full} = {}) {
     const G = self.GAMES[game]; if (G.choose) return G.choose(s, dice, level, rand, ms);
     const L = LEVELS[level], start = Date.now();
     const limit = start + Math.min(L.ms, ms ?? 1e9), tt = new Map(), hist = new Map(), kill = [];
@@ -84,7 +84,7 @@ self.AI = (() => {
     const legal = new Set(G.moves(s).map(G.id));
     let root = G.pseudo(s).filter(m => legal.has(G.id(m)));
     if (!root.length) return null;
-    if (root.length === 1) return {move: root[0], depth: 0, nodes: 0, score: 0};
+    if (root.length === 1 && !full) return {move: root[0], depth: 0, nodes: 0, score: 0};
     if (G.force && level > 1) { const f = G.force(s, [0, 0, 1, 5, 12][level]); if (f >= 0) return {move: f, depth: 0, nodes, score: MATE}; }
     let list = root.map(m => ({m, v: G.order(s, m)})).sort((x, y) => y.v - x.v), done = 0;
     // Açılışta güçlü seviyeler de hep aynı hamleyi oynamasın
@@ -117,5 +117,27 @@ self.AI = (() => {
     }
     return {move: best.m, depth: done, nodes, score: best.v, ms: Date.now() - start};
   }
-  return {think, LEVELS};
+
+  // ---------- konum değerlendirme: beyazın kazanma ihtimali ve en iyi hamle
+  // Eğimler, yapay zekânın kendisiyle oynadığı maçlarda skorun sonucu ne kadar bildirdiğinden hesaplandı.
+  const SLOPE = {chess: .003, turkish: .004, classic: .0105, quoridor: .0019, reversi: .0053, gomoku: .0025};
+  const round = x => Math.round(x * 1000) / 1000;
+  function analyze(game, s, {ms = 220, history = [], move} = {}) { // move: tavlada o turda oynanan
+    const G = self.GAMES[game], white = p => round(s.turn > 0 ? p : 1 - p);
+    if (game === 'tavla') {
+      const o = {p: white(G.probs(G.mine(s), G.opp(s))[0])}; if (!move) return o;
+      const val = t => G.after(t), l = G.turns(s, move.d), v = l.map(t => val(t.s)), best = Math.max(...v), me = val(G.apply(s, move.m));
+      return {...o, b: {d: move.d, m: l[v.indexOf(best)].m}, l: Math.max(0, Math.round((best - me) * 500 - 10) / 10), f: l.length < 2 ? 1 : 0};
+    }
+    const f = G.moves(s).length < 2 ? 1 : 0;
+    if (game === 'hex') {
+      if (s.swap && !s.n) return {p: .5, b: null, f: 1}; // devralma varken ilk taşın değeri ikinci hamlede belli olur
+      const r = G.choose({...s, swap: false}, 0, 4, Math.random, ms), w = Math.min(1, Math.max(0, .5 + (r.score - .5) * 1.5)), swap = s.swap && s.n === 1 && w < .5;
+      return {p: white(swap ? 1 - w : w), b: swap ? -2 : r.move, f};
+    }
+    const r = think(game, s, {level: 4, history, ms, full: true}); if (!r) return {p: .5, b: null, f: 1};
+    const k = SLOPE[game === 'checkers' ? s.tr ? 'turkish' : 'classic' : game], v = r.score;
+    return {p: white(v > MATE - 500 ? 1 : v < 500 - MATE ? 0 : Math.min(.99, Math.max(.01, 1 / (1 + Math.exp(-k * v))))), b: r.move, f};
+  }
+  return {think, analyze, LEVELS};
 })();
