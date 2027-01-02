@@ -9,7 +9,7 @@ self.AI = (() => {
   const MATE = 1e6, STOP = {};
 
   function think(game, s, {level = 2, history = [], ms, ply = 99, rand = Math.random, dice, full} = {}) {
-    const G = self.GAMES[game]; if (G.choose) return G.choose(s, dice, level, rand, ms);
+    const G = self.GAMES[game]; if (s.hid) return G.hid.choose(s, level, rand); if (G.choose) return G.choose(s, dice, level, rand, ms);
     const L = LEVELS[level], start = Date.now();
     const limit = start + Math.min(L.ms, ms ?? 1e9), tt = new Map(), hist = new Map(), kill = [];
     const seen = new Set(history); let nodes = 0;
@@ -129,6 +129,7 @@ self.AI = (() => {
       const val = t => G.after(t), l = G.turns(s, move.d), v = l.map(t => val(t.s)), best = Math.max(...v), me = val(G.apply(s, move.m));
       return {...o, b: {d: move.d, m: l[v.indexOf(best)].m}, l: Math.max(0, Math.round((best - me) * 500 - 10) / 10), f: l.length < 2 ? 1 : 0};
     }
+    if (s.hid) return {p: round(G.hid.chance(s)), b: null, f: 1}; // gizli duvarlarda hamle puanlanmaz
     const f = G.moves(s).length < 2 ? 1 : 0;
     if (game === 'hex') {
       if (s.swap && !s.n) return {p: .5, b: null, f: 1}; // devralma varken ilk taşın değeri ikinci hamlede belli olur

@@ -1,6 +1,6 @@
 // node test/engine.test.js
 const fs = require('fs'), path = require('path'), assert = require('assert'); globalThis.self = globalThis;
-for (const f of ['chess', 'checkers', 'quoridor', 'reversi', 'gomoku', 'hex', 'tavla-net', 'tavla', 'ai']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'));
+for (const f of ['chess', 'checkers', 'quoridor', 'gizli', 'reversi', 'gomoku', 'hex', 'tavla-net', 'tavla', 'ai']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'));
 const {chess: C, checkers: D, quoridor: Q, reversi: R, gomoku: M, tavla: T} = GAMES;
 const perft = (G, s, d) => d ? G.moves(s).reduce((n, m) => n + perft(G, G.play(s, m), d - 1), 0) : 1;
 
@@ -121,7 +121,7 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
   const miss = new Set(), tr = /[çğıöşüÇĞİÖŞÜâ]/;
   for (const f of ['app', 'review', 'stats', 'learn']) for (const m of J(`js/${f}.js`).replace(/^const RULES = \{[\s\S]*?\]\};$/m, '').replace(/(^|\s)\/\/.*$/gm, '').matchAll(/'([^'\n\\]+)'|>([^<>$`{}]+)</g)) { const s = (m[1] ?? m[2]).trim(); if (tr.test(s) && !/[<>=]/.test(s) && I18N.raw(s) === s) miss.add(s); }
   const html = J('index.html').replace(/<head>[\s\S]*<\/head>/, '').replace(/<script[\s\S]*?<\/script>/g, ''); for (const m of html.matchAll(/>([^<>]+)<|(?:aria-label|title)="([^"]+)"/g)) { const s = (m[1] ?? m[2]).trim(); if (tr.test(s) && I18N.raw(s) === s) miss.add(s); }
-  miss.delete('Türkçe'); for (const s of ['Öneri:', 'Beyazın', 'Siyahın', 'Beyazın kazanma ihtimali', 'Siyahın kazanma ihtimali', 'Kazanma ihtimalin', ', önce kırık pulunu sok', ', şah çekildi', ', taş alman gerekiyor']) miss.delete(s); // kalıp içinde çevrilenler
+  miss.delete('Türkçe'); for (const s of ['duvar kaldı', 'Öneri:', 'Beyazın', 'Siyahın', 'Beyazın kazanma ihtimali', 'Siyahın kazanma ihtimali', 'Kazanma ihtimalin', ', önce kırık pulunu sok', ', şah çekildi', ', taş alman gerekiyor']) miss.delete(s); // kalıp içinde çevrilenler
   assert.deepEqual([...miss], []);
   assert.equal(I18N.raw('Şe2'), 'Ke2'); assert.equal(I18N.raw('3. hamle, beyaz: Kae1'), 'Move 3, white: Rae1'); assert.equal(I18N.raw('Kazanma ihtimalin %63'), 'Your winning chances: 63%'); assert.equal(I18N.raw('Sıra sende, şah çekildi'), 'Your turn, you are in check');
   // internetsiz çalışma: sayfanın kullandığı her dosya kayıt listesinde olmalı
@@ -129,6 +129,24 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
   for (const m of J('index.html').matchAll(/(?:src|href)="((?:js|css|icons)\/[^"]+|[\w.-]+\.(?:svg|webmanifest))"/g)) assert(list.includes(m[1]), m[1]);
   for (const i of JSON.parse(J('manifest.webmanifest')).icons) assert(list.includes(i.src));
   console.log('İngilizce ve internetsiz liste ✓');
+}
+{ // Quoridor, gizli duvarlar
+  const Q = GAMES.quoridor, H = Q.hid; let s = Q.init({hide: true});
+  assert(H.canAdd(0, [], 104)); assert(!H.canAdd(0, [104], 104)); assert(!H.canAdd(0, [104], 105)); assert(!H.canAdd(0, [104], 204)); assert(!H.canAdd(0, [], 170));
+  assert(!H.canAdd(1, [255], 155)); // kesişen duvar konamaz
+  let box = [100, 102, 104, 106]; assert(H.valid(0, box)); assert(!H.valid(0, [...box, 107])); // rakibin yolu kapatılamaz
+  s = Q.play(s, {w: [104]}); s = Q.play(s, {w: [158]}); // beyazın duvarı siyah piyonun (e9) önünde, siyahınki beyazınkinin (e1) önünde değil
+  const a = Q.play(s, 67); assert.equal(a.p[0], 67); assert(!a.bump);
+  const b = Q.play(a, 13); assert.deepEqual(b.bump, {w: 104, u: -1}); assert.equal(b.p[1], 4); assert.equal(b.turn, 1); assert.equal(b.w[0], 0); // çarptı, yerinde kaldı, sıra geçti
+  const c = Q.play(b, 58); assert(!Q.moves(c).includes(13)); assert.deepEqual(H.show(a, 2).map(x => x.all), [[], [158]]); // görünen duvar artık seçenek değil, rakip gizliyi göremez
+  let own = Q.play(Q.play(Q.init({hide: true}), {w: [159]}), {w: []}); own = Q.play(own, 67); assert.equal(own.p[0], 67); // kendi duvarı durdurmaz
+  // yapay zekâ gizli duvarları bilmeden oynamalı: aynı görünen konumda, farklı gizli duvarlarla aynı hamle
+  const same = w => { const t = Q.play(Q.play(Q.init({hide: true}), {w: []}), {w}); return AI.think('quoridor', t, {level: 4, rand: () => .9}).move; }; assert.equal(same([159]), same([100]));
+  let n = 0; for (let g = 0; g < 12; g++) {
+    const st = [Q.init({hide: true})], mv = []; let r; while (!(r = Q.result(st[st.length - 1], 1)) && mv.length < 600) { const x = st[st.length - 1], m = AI.think('quoridor', x, {level: g % 3}).move; if (x.hm < 2) assert(H.valid(x.turn > 0 ? 0 : 1, m.w)); else assert(Q.moves(x).includes(m)); mv.push(m); st.push(Q.play(x, m)); }
+    assert(r); const y = Share.decode(Share.encode({g: 'quoridor', vs: 'ai', level: 1, variant: 'turkish', me: 1, first: 1, opt: {}, st, mv, end: r})); assert.equal(y.end.win, r.win); assert.deepEqual(y.mv, mv); n += mv.length;
+  }
+  console.log('gizli duvarlar ✓', n);
 }
 (async () => { // online: iki taraf, sahte mesaj sunucusu üzerinden şifreli haberleşebilmeli
   const keep = new Map(), all = new Set(), un = {};
@@ -143,11 +161,11 @@ if (process.argv[2] === 'mac') { // seviyeler gerçekten sıralı mı
     }
     close() { all.delete(this); }
   };
-  (0, eval)(fs.readFileSync(path.join(__dirname, '../js/online.js'), 'utf8')); const code = Online.code(), got = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  (0, eval)(fs.readFileSync(path.join(__dirname, '../js/online.js'), 'utf8')); const code = Online.code(), got = [], wait = ms => new Promise(r => setTimeout(r, ms)), till = async f => { for (let i = 0; i < 500 && !f(); i++) await wait(10); assert(f()); };
   assert(Online.valid(code)); assert(!Online.valid('abc')); assert.notEqual(code, Online.code());
-  const big = {r: 1, c: 'x'.repeat(900)}, a = Online.room(code, () => {}, ['a']); await wait(60); assert.equal(a.up, 1); await a.doc(0, big);
-  const b = Online.room(code, (k, s, o) => k !== 'net' && got.push([k, s, o]), ['a']), z = Online.room(Online.code(), (k, s) => k !== 'net' && got.push(['yabancı', s]), ['a']); await wait(60); // sonradan gelen son durumu alır
-  await a.beat({s: 0, n: 3}); await wait(60); assert.deepEqual(got, [['doc', 0, big], ['beat', 0, {s: 0, n: 3}]]);
+  const big = {r: 1, c: 'x'.repeat(900)}, a = Online.room(code, () => {}, ['a']); await till(() => a.up === 1); await a.doc(0, big);
+  const b = Online.room(code, (k, s, o) => k !== 'net' && got.push([k, s, o]), ['a']), z = Online.room(Online.code(), (k, s) => k !== 'net' && got.push(['yabancı', s]), ['a']); await till(() => got.length === 1 && z.up === 1); // sonradan gelen son durumu alır
+  await a.beat({s: 0, n: 3}); await till(() => got.length > 1); await wait(30); assert.deepEqual(got, [['doc', 0, big], ['beat', 0, {s: 0, n: 3}]]);
   for (const t in un) assert(!String.fromCharCode(...un[t]).includes('xxx')); // içerik şifreli
   a.close(); b.close(); z.close(); assert.equal(all.size, 0); console.log('online oda ✓');
 })().catch(e => { console.error(e); process.exit(1); });

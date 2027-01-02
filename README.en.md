@@ -14,6 +14,7 @@ Seven board games in one clean, modern website: **chess, checkers, backgammon, Q
 
 - **Computer opponent:** Beginner, Easy, Medium, Hard and Master
 - **Online with a friend:** send a link and each of you plays on your own device. Moves travel encrypted over free public MQTT brokers, so there is no backend to host (and no uptime guarantee)
+- **Quoridor with hidden walls:** both sides place their walls in secret, and a wall only appears when a pawn bumps into it. The computer does not peek at yours
 - **Who is ahead:** a live advantage bar next to the board and an accuracy score for your last move
 - **Game review:** winning chances graph, accuracy for both sides, mistakes and better moves
 - **Sharing:** a finished game fits in a link. Whoever opens it can replay it move by move and play on from any position

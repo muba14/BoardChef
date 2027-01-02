@@ -130,7 +130,11 @@ self.Draw = (() => {
     }
     if (q) {
       const wl = (v, k, f, op = 1) => { const [x, y, w, h] = geo.wall(v, k, flip); return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}" opacity="${op}"/>`; };
-      for (let k = 0; k < 64; k++) for (const v of [0, 1]) {
+      for (const {i, all, hit} of o.walls || []) for (const id of all) { // gizli duvarlar: sahibinin renginde şerit, henüz bulunmamışsa soluk
+        const v = id > 199 ? 1 : 0, [x, y, w, h] = geo.wall(v, id % 100, flip), now = o.last?.includes(id);
+        out.push(`<g opacity="${hit.includes(id) || now ? 1 : .62}">${wl(v, id % 100, now ? '#f4c430' : col.wall)}<rect x="${x + (v ? w / 2 - 3 : 10)}" y="${y + (v ? 10 : h / 2 - 3)}" width="${v ? 6 : w - 20}" height="${v ? h - 20 : 6}" rx="3" fill="${i ? col.b : col.w}" stroke="#15181a" stroke-opacity=".5"/></g>`);
+      }
+      if (!s.hid) for (let k = 0; k < 64; k++) for (const v of [0, 1]) {
         if (!(v ? s.V : s.H)[k]) continue; const id = (v ? 200 : 100) + k;
         out.push(wl(v, k, o.last?.includes(id) ? '#f4c430' : col.wall));
       }

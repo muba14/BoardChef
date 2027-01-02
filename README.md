@@ -66,6 +66,14 @@ Her oyunun bir ders bölümü var: neyin önemli olduğu, açılışlar, taktikl
 
 **Nasıl çalışıyor?** Projenin kendi sunucusu yok. Hamleler herkese açık, ücretsiz MQTT sunucuları üzerinden WebSocket ile gider (`js/online.js`, hazır kütüphane kullanılmadı). Aynı mesaj dört sunucuya birden yollanır, biri çalışmazsa öbürü yeter. Mesajlar linkteki gizli anahtardan üretilen anahtarla (AES-GCM) şifrelenir. İki taraf da bütün maçı tutar, gelen her hamle kural motorundan geçer. Bu sunucular deneme amaçlıdır, kesintisiz çalışma garantisi vermez. Tavlada zarı atan tarafın tarayıcısı belirler, yani oyun arkadaşlar arasında güvene dayanır.
 
+## Quoridor: gizli duvarlar
+
+Quoridor'un ikinci türü. İki taraf önce 10'ar duvarını gizlice dizer ve Hazır'a basar, sonra yalnız piyonlar yürür. Gizli duvara çarpan piyon yerinde kalır, duvar ortaya çıkar ve sıra rakibe geçer. Duvarlar yalnız rakibi durdurur. Yapay zekâ senin duvarlarını bilmeden oynar.
+
+| Çarpılan duvar ortaya çıkar | Telefonda diziliş |
+|---|---|
+| ![Gizli duvarlar](screenshots/26-gizli-duvarlar.png) | <img src="screenshots/27-gizli-dizilis.png" width="240" alt="Telefonda duvar dizme ekranı"> |
+
 ## Kim önde? Maç incelemesi
 
 Oyun sırasında tahtanın yanındaki çubuk kimin önde olduğunu, panel de son hamlenin ne kadar doğru olduğunu gösterir. Maç bitince kazanma ihtimali grafiği, iki tarafın doğruluk oranı, hatalar ve daha iyi olacak hamleler açılır. Maç tek bir linkle paylaşılır: açan kişi hamle hamle izler, istediği konumdan kendisi devam eder.
@@ -144,6 +152,7 @@ js/chess.js ...       her oyunun kuralları ve değerlendirmesi
 js/tavla-net.js       eğitilmiş tavla ağı
 js/analysis.js        konum değerlendirme sırası ve hamle doğruluğu
 js/review.js          maç incelemesi ekranı
+js/gizli.js           Quoridor'un gizli duvarlı türü
 js/online.js          online oda: MQTT bağlantısı ve şifreleme
 js/share.js           maçı link koduna çevirir
 js/stats.js           istatistik sayfası

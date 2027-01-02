@@ -27,11 +27,12 @@ self.ReviewUI = ({cfg, col, names, slug, levels, title, busy, play, known, saved
       <h2>Kim önde?</h2>
       <svg id="rg" preserveAspectRatio="none" role="img" aria-label="Kazanma ihtimali grafiği"></svg>
       <p class="note" id="rp"></p>
-      <h2>Doğruluk</h2><div class="accs" id="ra"></div>
+      <h2 class="acch">Doğruluk</h2><div class="accs acch" id="ra"></div>
       <p class="note">Oranlar sitenin yapay zekâsının tahminidir, kesin doğru sayılmaz.</p>
       <h2>Hamleler</h2><ol class="mvs" id="rm" aria-label="Hamlelerin değerlendirmesi"></ol>
       <button type="button" class="line" data-play>Bu konumdan yapay zekâya karşı oyna</button>
     </div></div>`;
+    if (t.st[0].hid) box.querySelectorAll('.acch,[data-play]').forEach(x => { x.hidden = true; });
     stats(); draw(); A.watch(t, tick);
   }
   let paint = 0;
@@ -54,7 +55,8 @@ self.ReviewUI = ({cfg, col, names, slug, levels, title, busy, play, known, saved
     if (!t) return; const E = G[t.g], g = t.g, n = t.mv.length, s = t.st[ply], m = t.mv[ply - 1], p = t.st[ply - 1], stones = g === 'reversi' || g === 'gomoku' || g === 'hex', c = col();
     const de = document.documentElement.style; de.setProperty('--l', cfg.l); de.setProperty('--d', cfg.d);
     const o = {game: g, s, col: c, coords: true, flip, bot: flip ? -1 : 1}, r = ply ? A.move(t, ply - 1) : null, tip = r && !r.forced && r.mark !== 'En iyi' && r.loss >= 5 && r.best != null ? r.best : null;
-    if (m != null) o.last = g === 'tavla' ? null : stones ? m >= 0 ? [m] : m === -2 ? [s.b.findIndex(x => x)] : [] : g === 'quoridor' ? m > 99 ? [m] : [p.p[p.turn > 0 ? 0 : 1], m] : [E.from(m), ...E.path(m)];
+    if (m != null) o.last = g === 'tavla' ? null : stones ? m >= 0 ? [m] : m === -2 ? [s.b.findIndex(x => x)] : [] : s.hid ? s.bump ? [s.bump.w] : m >= 0 ? [p.p[p.turn > 0 ? 0 : 1], m] : [] : g === 'quoridor' ? m > 99 ? [m] : [p.p[p.turn > 0 ? 0 : 1], m] : [E.from(m), ...E.path(m)];
+    if (s.hid) o.walls = E.hid.show(s, 3);
     if (g === 'tavla' && m) { o.dice = E.expand(m.d).map(v => [v, false]); o.s = {...s, turn: -s.turn}; }
     if (tip != null && tip !== -2) o.hint = g === 'tavla' ? tip.m.flatMap(([f, d]) => [f, E.to(f, d)]) : stones || g === 'quoridor' ? [tip] : [E.from(tip), E.to(tip)];
     if (g === 'chess' && E.inCheck(s)) o.check = s.turn > 0 ? s.kw : s.kb;
@@ -65,7 +67,7 @@ self.ReviewUI = ({cfg, col, names, slug, levels, title, busy, play, known, saved
     $('#rr').value = ply; $('[data-c=first]').disabled = $('[data-c=prev]').disabled = !ply; $('[data-c=last]').disabled = $('[data-c=next]').disabled = ply === n;
     const a = t.an[ply]; self.Bar($('#rBar'), a?.p, flip, cfg); $('#rc').setAttribute('d', `M${n ? ply / n * ($('#rg').clientWidth || 600) : 0} 0V130`);
     const lead = a ? `<span class="lead">${a.p >= .5 ? 'Beyazın' : 'Siyahın'} kazanma ihtimali %${Math.round(Math.max(a.p, 1 - a.p) * 100)}</span>` : '';
-    let note = ''; if (r) { if (tip != null) note = `<span>Yapay zekânın önerisi: ${esc(E.name(p, tip))}.${g === 'tavla' ? '' : ` Kazanma ihtimali %${r.from} yerine %${r.to} oldu.`}</span>`; else note = `<span>${r.forced ? 'Oynanabilecek tek hamleydi.' : r.mark === 'En iyi' ? 'En iyi hamle buydu.' : 'İyi hamle.'}</span>`; }
+    let note = ''; if (s.hid) note = s.bump ? '<span>Duvara çarptı, sıra karşıya geçti.</span>' : ''; else if (r) { if (tip != null) note = `<span>Yapay zekânın önerisi: ${esc(E.name(p, tip))}.${g === 'tavla' ? '' : ` Kazanma ihtimali %${r.from} yerine %${r.to} oldu.`}</span>`; else note = `<span>${r.forced ? 'Oynanabilecek tek hamleydi.' : r.mark === 'En iyi' ? 'En iyi hamle buydu.' : 'İyi hamle.'}</span>`; }
     $('#rn').innerHTML = (ply ? `<b>${Math.ceil(ply / 2)}. hamle, ${p.turn > 0 ? 'beyaz' : 'siyah'}: ${esc(E.name(p, m))}</b>${r && tip != null ? ` <em data-k="${r.sign}">${r.mark}</em>` : ''}` : '<b>Başlangıç</b>') + ' ' + note + lead;
     const L = $('#rm'); L.querySelector('[aria-current]')?.removeAttribute('aria-current'); const b = L.querySelector(`[data-v="${ply}"]`); if (b) { b.setAttribute('aria-current', 'true'); if (!quiet) L.scrollTop = b.offsetTop - L.offsetTop - 90; }
     const pb = $('[data-play]'); pb.disabled = !!E.result(s, 1); if (!quiet) { delete pb.dataset.sure; pb.textContent = 'Bu konumdan yapay zekâya karşı oyna'; }

@@ -264,3 +264,8 @@ td b{display:block;font-weight:600;font-size:17px;line-height:1.2}td small{color
 #room{max-width:640px;margin:auto;padding:48px 20px}#room h1{margin:0 0 10px}#room p{margin:0 0 20px;color:var(--soft)}#room .row{display:flex;flex-wrap:wrap;gap:10px}#room .row>*{width:auto;flex:1 1 200px}
 a.go{display:grid;place-items:center;text-decoration:none}#room a.line{display:grid;place-items:center;text-decoration:none;color:inherit;min-height:48px;border:1.5px solid var(--rule);border-radius:8px;font-weight:600}
 #odam{margin:0 0 16px}
+
+/* Quoridor, gizli duvarlar */
+#plan{margin-bottom:14px}#plan .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#plan .line{margin:0}
+#wallmode button[hidden]{display:none}#ready:disabled{opacity:.45}
+.acch[hidden],[data-play][hidden]{display:none!important}

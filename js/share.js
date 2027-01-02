@@ -10,22 +10,24 @@ self.Share = (() => {
   function encode(x) { // x: {g, vs, level, variant, me, first, opt, to, st, mv, end}
     const G = self.GAMES[x.g], e = x.end, why = Math.max(0, WHY.indexOf(e?.why));
     const b = [16 | LIST.indexOf(x.g), (x.vs === 'ai' ? 1 : 0) | (x.me > 0 ? 2 : 0) | (x.first > 0 ? 4 : 0) | (x.g === 'hex' && x.opt.swap ? 8 : 0) | (x.variant === 'classic' ? 16 : 0) | x.level << 5,
-      x.g === 'hex' ? x.st[0].N : 0, (!e ? 0 : e.win > 0 ? 1 : e.win < 0 ? 2 : 3) | why << 2];
+      x.g === 'hex' ? x.st[0].N : x.st[0].hid ? 1 : 0, (!e ? 0 : e.win > 0 ? 1 : e.win < 0 ? 2 : 3) | why << 2];
     x.mv.forEach((m, i) => {
       if (x.g === 'tavla') b.push(m.d[0] - 1 + 6 * (m.d[1] - 1) + 36 * m.m.length, ...m.m.map(([f, d]) => (f - 1) * 6 + d - 1));
+      else if (m.w) b.push(m.w.length, ...m.w.map(w => (w / 100 | 0) * 64 - 64 + w % 100)); // gizli diziliş
       else { const k = key(G, m); b.push(sorted(G, x.st[i]).findIndex(y => y[0] === k)); }
     });
     const h = sum(b); return pack([...b, h >> 8, h & 255]);
   }
   function decode(t) {
     const b = unpack(t), h = b.splice(-2); if (b.length < 4 || b[0] >> 4 !== 1 || sum(b) !== (h[0] << 8 | h[1])) throw Error('kod');
-    const g = LIST[b[0] & 15], G = self.GAMES[g], f = b[1], first = f & 4 ? 1 : -1, variant = f & 16 ? 'classic' : 'turkish', opt = {variant, n: b[2] || 11, swap: !!(f & 8)};
+    const g = LIST[b[0] & 15], G = self.GAMES[g], f = b[1], first = f & 4 ? 1 : -1, variant = f & 16 ? 'classic' : 'turkish', opt = {variant, n: b[2] || 11, swap: !!(f & 8), hide: g === 'quoridor' && b[2] === 1};
     const st = [G.init({...opt, first})], mv = [];
     for (let i = 4; i < b.length;) {
       const s = st[st.length - 1]; let m;
       if (g === 'tavla') {
         const v = b[i++], d = [v % 6 + 1, (v % 36 / 6 | 0) + 1], n = v / 36 | 0; m = {d, m: b.slice(i, i += n).map(x => [(x / 6 | 0) + 1, x % 6 + 1])};
         let t = s, l = G.expand(d); for (const [f, d] of m.m) { if (!G.steps(t, l).some(y => y[0] === f && y[1] === d)) throw Error('hamle'); t = G.step(t, f, d); l = G.drop(l, d); }
+      } else if (s.hid && G.hid.phase(s)) { const n = b[i++]; m = {w: b.slice(i, i += n).map(x => (x >> 6) * 100 + 100 + (x & 63))}; if (m.w.length !== n || !G.hid.valid(s.turn > 0 ? 0 : 1, m.w)) throw Error('hamle');
       } else { m = sorted(G, s)[b[i++]]?.[1]; if (m === undefined) throw Error('hamle'); }
       mv.push(m); st.push(G.play(s, m));
     }
